@@ -2,6 +2,11 @@ import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { seoHead } from "@/lib/seoHead";
 
 export const Route = createFileRoute("/faq")({
-  head: () => seoHead("Rocket FAQ — Discovery, apps for sale, verification, and accounts", "Answers about discovering apps, Apps for Sale, app claims, AI agent integrations, provider visibility, advertising, and billing.", "/faq"),
+  head: () =>
+    seoHead(
+      "Rocket FAQ — Selling, Buying, Valuations, Fees and Escrow",
+      "Clear answers about selling or buying an app, valuations, Rocket marketplace fees, verified revenue, Deal Rooms, Escrow.com and Rocket pricing.",
+      "/faq",
+    ),
   component: lazyRouteComponent(() => import("@/pages/FAQ")),
 });
