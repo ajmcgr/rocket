@@ -1,21 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
-  <title id="title">The Independent App Launchpad: Your Practical Checklist for a Smooth Takeoff</title>
-  <desc id="desc">A unique pastel gradient cover for Rocket's Launch &amp; Distribution article.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
   <defs>
-    <linearGradient id="wash" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#d3efff"/><stop offset=".53" stop-color="#a8c7f5"/><stop offset="1" stop-color="#e1d8ff"/></linearGradient>
-    <radialGradient id="glow"><stop stop-color="white" stop-opacity=".7"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wash" x1="0.3706" y1="0.0170" x2="0.6294" y2="0.9830"><stop stop-color="#d3efff"/><stop offset="0.59" stop-color="#a8c7f5"/><stop offset="1" stop-color="#e1d8ff"/></linearGradient>
   </defs>
   <rect width="1600" height="900" fill="url(#wash)"/>
-  <ellipse cx="1400" cy="80" rx="540" ry="400" fill="url(#glow)"/>
-  <g opacity=".42"><rect x="1190" y="90" width="350" height="350" rx="90" fill="none" stroke="white" stroke-width="24" transform="rotate(18 1365 265)"/></g>
-  <g fill="#10131b" font-family="Inter, Arial, sans-serif">
-    <text x="105" y="132" font-size="30" font-weight="700" letter-spacing="3">ROCKET / LAUNCH &amp; DISTRIBUTION</text>
-    <g font-weight="700"><text x="105" y="296" font-size="67">The Independent App Launchpad:</text><text x="105" y="372" font-size="67">Your Practical Checklist for a</text><text x="105" y="449" font-size="67">Smooth Takeoff</text></g>
-    <text x="105" y="806" font-size="29" font-weight="600" letter-spacing="1">tryrocket.ai/blog</text>
-    <text x="1495" y="806" font-size="29" font-weight="600" text-anchor="end">2026-10-12</text>
-  </g>
-  <line x1="105" y1="745" x2="1495" y2="745" stroke="#10131b" stroke-opacity=".25" stroke-width="2"/>
-  <!-- Article identity is part of the asset, so a future slug cannot silently reuse another cover. -->
-  <metadata>the-independent-app-launchpad-your-practical-checklist-for-a-smooth-takeoff</metadata>
 </svg>

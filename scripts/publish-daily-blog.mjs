@@ -120,7 +120,7 @@ try {
 }
 
 const article = parseArticle(raw, articleSource);
-const coverFilename = `${article.slug}-gradient-v1.svg`;
+const coverFilename = `${article.slug}-gradient-v2.svg`;
 const entry = `  {\n    slug: ${JSON.stringify(article.slug)},\n    title: ${JSON.stringify(article.title)},\n    excerpt: ${JSON.stringify(article.excerpt)},\n    readTime: ${JSON.stringify(article.readTime)},\n    date: ${JSON.stringify(publishDate)},\n    category: ${JSON.stringify(article.category)},\n    tags: ${JSON.stringify(article.tags)},\n    cover: ${JSON.stringify(`/blog-covers/${coverFilename}`)},\n    body: md(${JSON.stringify(article.body)}),\n  },`;
 const marker = "export const articles: Article[] = [";
 if (!articleSource.includes(marker)) throw new Error("The articles insertion marker is missing.");
@@ -128,10 +128,7 @@ if (!articleSource.includes(marker)) throw new Error("The articles insertion mar
 await mkdir(coversPath, { recursive: true });
 const existingCovers = (articleSource.match(/cover: "\/blog-covers\/[^\"]+\.svg"/g) || []).length;
 await writeFile(join(coversPath, coverFilename), blogCoverSvg({
-  title: article.title,
   slug: article.slug,
-  category: article.category,
-  date: publishDate,
   sequence: existingCovers,
 }), "utf8");
 await writeFile(articlesPath, articleSource.replace(marker, `${marker}\n${entry}`), "utf8");
