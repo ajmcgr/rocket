@@ -1,21 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
-  <title id="title">Your Independent App&apos;s Flight Plan: A Practical Launch Checklist</title>
-  <desc id="desc">A unique pastel gradient cover for Rocket's Launch &amp; Distribution article.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
   <defs>
-    <linearGradient id="wash" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#d8ddff"/><stop offset=".53" stop-color="#c4b6e7"/><stop offset="1" stop-color="#ffd4a0"/></linearGradient>
-    <radialGradient id="glow"><stop stop-color="white" stop-opacity=".7"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wash" x1="0.2132" y1="0.0904" x2="0.7868" y2="0.9096"><stop stop-color="#d8ddff"/><stop offset="0.47" stop-color="#c4b6e7"/><stop offset="1" stop-color="#ffd4a0"/></linearGradient>
   </defs>
   <rect width="1600" height="900" fill="url(#wash)"/>
-  <ellipse cx="1400" cy="80" rx="540" ry="400" fill="url(#glow)"/>
-  <g opacity=".42"><circle cx="1330" cy="220" r="125" fill="white"/><circle cx="1500" cy="380" r="75" fill="white"/><circle cx="1160" cy="390" r="38" fill="white"/></g>
-  <g fill="#10131b" font-family="Inter, Arial, sans-serif">
-    <text x="105" y="132" font-size="30" font-weight="700" letter-spacing="3">ROCKET / LAUNCH &amp; DISTRIBUTION</text>
-    <g font-weight="700"><text x="105" y="296" font-size="67">Your Independent App&apos;s Flight</text><text x="105" y="372" font-size="67">Plan: A Practical Launch</text><text x="105" y="449" font-size="67">Checklist</text></g>
-    <text x="105" y="806" font-size="29" font-weight="600" letter-spacing="1">tryrocket.ai/blog</text>
-    <text x="1495" y="806" font-size="29" font-weight="600" text-anchor="end">2026-11-30</text>
-  </g>
-  <line x1="105" y1="745" x2="1495" y2="745" stroke="#10131b" stroke-opacity=".25" stroke-width="2"/>
-  <!-- Article identity is part of the asset, so a future slug cannot silently reuse another cover. -->
-  <metadata>independent-app-launch-checklist-flight-plan</metadata>
 </svg>

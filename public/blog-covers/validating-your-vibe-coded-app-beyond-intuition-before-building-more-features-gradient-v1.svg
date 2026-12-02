@@ -1,21 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
-  <title id="title">Validating Your Vibe-Coded App: Beyond Intuition, Before Building More Features</title>
-  <desc id="desc">A unique pastel gradient cover for Rocket's App Development article.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
   <defs>
-    <linearGradient id="wash" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#fbe0e4"/><stop offset=".53" stop-color="#e8d7f7"/><stop offset="1" stop-color="#f9dfbd"/></linearGradient>
-    <radialGradient id="glow"><stop stop-color="white" stop-opacity=".7"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wash" x1="0.0332" y1="0.3208" x2="0.9668" y2="0.6792"><stop stop-color="#fbe0e4"/><stop offset="0.55" stop-color="#e8d7f7"/><stop offset="1" stop-color="#f9dfbd"/></linearGradient>
   </defs>
   <rect width="1600" height="900" fill="url(#wash)"/>
-  <ellipse cx="1400" cy="80" rx="540" ry="400" fill="url(#glow)"/>
-  <g opacity=".42"><circle cx="1390" cy="280" r="180" fill="none" stroke="white" stroke-width="24"/><circle cx="1390" cy="280" r="115" fill="none" stroke="white" stroke-width="18"/></g>
-  <g fill="#10131b" font-family="Inter, Arial, sans-serif">
-    <text x="105" y="132" font-size="30" font-weight="700" letter-spacing="3">ROCKET / APP DEVELOPMENT</text>
-    <g font-weight="700"><text x="105" y="296" font-size="67">Validating Your Vibe-Coded App:</text><text x="105" y="372" font-size="67">Beyond Intuition, Before</text><text x="105" y="449" font-size="67">Building More Features</text></g>
-    <text x="105" y="806" font-size="29" font-weight="600" letter-spacing="1">tryrocket.ai/blog</text>
-    <text x="1495" y="806" font-size="29" font-weight="600" text-anchor="end">2026-10-05</text>
-  </g>
-  <line x1="105" y1="745" x2="1495" y2="745" stroke="#10131b" stroke-opacity=".25" stroke-width="2"/>
-  <!-- Article identity is part of the asset, so a future slug cannot silently reuse another cover. -->
-  <metadata>validating-your-vibe-coded-app-beyond-intuition-before-building-more-features</metadata>
 </svg>
