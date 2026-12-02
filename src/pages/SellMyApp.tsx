@@ -413,7 +413,11 @@ export default function SellMyApp() {
   </label>;
 
   if (loading || !draftReady || draftScope !== activeScope)
-    return <div className="rocket-sell-shell min-h-screen bg-[#f5f8fc] text-slate-950"><SiteHeader /><main className="mx-auto max-w-6xl px-5 py-20" aria-busy="true">Loading your sale form…</main></div>;
+    return <div className="rocket-sell-shell min-h-screen bg-[#f5f8fc] text-slate-950"><SiteHeader /><main className="mx-auto max-w-6xl px-5 py-20" aria-busy="true">
+      <h1 className="max-w-2xl text-5xl font-bold tracking-tight sm:text-6xl">Sell my app</h1>
+      <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600">List your app on Rocket Marketplace. Enter your app and sale details, then verify your app’s domain before publishing. An asking price is optional.</p>
+      <p className="mt-5 text-sm text-slate-500">Loading your sale form…</p>
+    </main></div>;
   return <div className="rocket-sell-shell min-h-screen bg-[#f5f8fc] text-slate-950"><SiteHeader />
     <main className="rocket-sell-page mx-auto max-w-6xl px-5 pb-24 sm:px-8">
       <section className="grid gap-10 py-14 lg:grid-cols-[1.2fr_.8fr] lg:items-center lg:py-20">
