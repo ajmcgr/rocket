@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SellMyApp from "./SellMyApp";
 
@@ -45,6 +46,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Sell my app flow", () => {
+  it("includes the seller purpose in initial server HTML while restoring the draft", () => {
+    const html = renderToString(<SellMyApp />);
+    expect(html).toContain("Sell my app");
+    expect(html).toContain("verify your app’s domain before publishing");
+    expect(html).toContain("Loading your sale form");
+  });
+
   it("shows the app selector and listing form above the calculator without a valuation", async () => {
     render(<SellMyApp />);
     expect(await screen.findByRole("heading", { name: "Sell my app", level: 1 })).not.toBeNull();
