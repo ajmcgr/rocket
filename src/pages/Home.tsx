@@ -7,12 +7,12 @@ import HomeStory from "@/components/HomeStory";
 import FeaturedAdRows from "@/components/FeaturedAdRows";
 import type { HomeMerchandising as HomeData } from "@/lib/homeMerchandising";
 import { recordDiscoverySearch, recordDiscoverySurfaceView } from "@/lib/discoveryTracking";
-import { useAuth } from "@/contexts/AuthContext";
+import { track } from "@/lib/analytics";
+import { sellerAttribution } from "@/lib/sellerAttribution";
 
 export default function Home({ data }: { data: Promise<HomeData> }) {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
-  const { user } = useAuth();
   useEffect(() => { recordDiscoverySurfaceView("homepage"); }, []);
   const search = (event: FormEvent) => {
     event.preventDefault();
@@ -32,13 +32,12 @@ export default function Home({ data }: { data: Promise<HomeData> }) {
       }) }} />
       <SiteHeader />
       <main className="mx-auto max-w-[90rem] px-5 pb-20 sm:px-8">
-        {!user && (
           <section className="flex min-w-0 flex-col items-center justify-center py-6 text-center lg:py-10">
             <h1 className="mx-auto max-w-2xl text-[clamp(2.7rem,4.7vw,5.1rem)] font-bold leading-[.98] tracking-[-.06em] text-neutral-950">
               The open app platform.
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-neutral-600 sm:text-lg">
-              Discover apps. Grow your own.
+              Discover, buy and sell apps.
             </p>
             <form
               onSubmit={search}
@@ -61,20 +60,21 @@ export default function Home({ data }: { data: Promise<HomeData> }) {
             </form>
             <div className="mt-5 flex flex-wrap justify-center gap-3 text-sm font-semibold">
               <Link
-                to="/discover"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#167ac6] px-5 text-white hover:bg-[#1268aa]"
+                to="/submit"
+                onClick={() => track("homepage_submit_cta_clicked", { destination: "/submit" })}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#167ac6] px-5 text-white hover:bg-[#1268aa] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#167ac6] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-950"
               >
-                Explore apps <span aria-hidden="true">→</span>
+                Submit my app <span aria-hidden="true">→</span>
               </Link>
               <Link
-                to="/submit"
-                className="inline-flex min-h-11 items-center rounded-xl border border-neutral-200 bg-white px-5 text-neutral-800 hover:bg-neutral-50"
+                to="/sell"
+                onClick={() => { sellerAttribution(); track("homepage_sell_cta_clicked", { destination: "/sell" }); }}
+                className="inline-flex min-h-11 items-center rounded-xl border border-neutral-200 bg-white px-5 text-neutral-800 hover:bg-neutral-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#167ac6] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-950"
               >
-                Submit my app
+                Sell my app
               </Link>
             </div>
           </section>
-        )}
         <Suspense
           fallback={
             <div
