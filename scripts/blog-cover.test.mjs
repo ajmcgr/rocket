@@ -15,20 +15,26 @@ test("future covers contain only a gradient and differ between posts", () => {
   assert.doesNotMatch(first, /<text\b|<line\b|<path\b|<circle\b|<ellipse\b|<metadata\b|<title\b|<desc\b/);
   assert.notEqual(first, second);
   assert.notEqual(first, afterOnePaletteCycle);
+  const futureCovers = Array.from({ length: 256 }, (_, sequence) =>
+    blogCoverSvg({ slug: `future-post-${sequence}`, sequence }));
+  assert.equal(new Set(futureCovers).size, futureCovers.length);
 });
 
-test("recent published posts use eight distinct gradient-only covers", () => {
+test("every published post uses its own gradient-only cover", () => {
   const source = readFileSync(new URL("../src/content/articles.ts", import.meta.url), "utf8");
-  const paths = [...source.matchAll(/cover: "(\/blog-covers\/[^\"]+-gradient-v2\.svg)"/g)].map((match) => match[1]);
-  assert.equal(paths.length, 8);
+  const slugs = [...source.matchAll(/^    slug: "([^"]+)"/gm)].map((match) => match[1]);
+  const paths = [...source.matchAll(/^    cover: "(\/blog-covers\/[^\"]+\.svg)"/gm)].map((match) => match[1]);
+  assert.equal(paths.length, slugs.length);
   assert.equal(new Set(paths).size, paths.length);
+  for (const [index, path] of paths.entries()) {
+    assert.equal(path, `/blog-covers/${slugs[index]}-gradient-v3.svg`);
+  }
   const covers = paths.map((path) => readFileSync(new URL(`../public${path}`, import.meta.url), "utf8"));
   assert.equal(new Set(covers).size, covers.length);
-  for (const [index, cover] of covers.entries()) {
+  for (const cover of covers) {
     assert.deepEqual(visibleElements(cover), ["rect"]);
-    const previous = readFileSync(new URL(`../public${paths[index].replace("-gradient-v2.svg", "-gradient-v1.svg")}`, import.meta.url), "utf8");
-    assert.equal(previous, cover);
+    assert.doesNotMatch(cover, /<text\b|<line\b|<path\b|<circle\b|<ellipse\b|<metadata\b|<title\b|<desc\b/);
   }
-  const gradients = covers.map((cover) => cover.match(/<linearGradient id="wash"[^>]*>(.*?)<\/linearGradient>/)?.[1]);
+  const gradients = covers.map((cover) => cover.match(/<linearGradient id="wash"[^>]*>.*?<\/linearGradient>/)?.[0]);
   assert.equal(new Set(gradients).size, gradients.length);
 });

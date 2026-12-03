@@ -138,17 +138,16 @@ export const deriveTags = (article: Article): string[] => {
   return scored.length ? scored : ["branding"];
 };
 
-/* Deterministic duotone cover, derived from the slug — no asset pipeline,
-   no manual upload, instant paint, zero layout shift. */
+/* Plain pastel gradient fallback for an article without a cover asset. */
 const COVER_PALETTES = [
-  ["#1676e3", "#0b3f80"],
-  ["#0f172a", "#1676e3"],
-  ["#f97316", "#7c2d12"],
-  ["#0d9488", "#083344"],
-  ["#6366f1", "#1e1b4b"],
-  ["#e11d48", "#4c0519"],
-  ["#111827", "#374151"],
-  ["#f59e0b", "#78350f"],
+  ["#fbe0e4", "#f9dfbd"],
+  ["#d3efff", "#e1d8ff"],
+  ["#ffe6b9", "#ffd4dd"],
+  ["#c5f2eb", "#d8ddff"],
+  ["#e0f6a8", "#fff1a1"],
+  ["#ffd4dd", "#f9dfbd"],
+  ["#e1d8ff", "#f4a8ea"],
+  ["#d8ddff", "#ffd4a0"],
 ];
 
 export const coverFor = (article: Article) => {

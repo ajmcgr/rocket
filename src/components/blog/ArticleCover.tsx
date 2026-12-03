@@ -1,5 +1,4 @@
 import type { BlogPost } from "@/content/blogMeta";
-import { useBlogImage } from "@/hooks/useBlogImages";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -9,13 +8,10 @@ type Props = {
   priority?: boolean;
 };
 
-/** Deterministic, instantly-painted cover. Uses an uploaded cover image when a
- *  post provides one, otherwise renders a generated duotone mark — so every
- *  newly published article has artwork with zero manual configuration. */
-const ArticleCover = ({ post, className, size = "sm", priority = false }: Props) => {
-  const { from, to, angle, seed } = post.cover;
-  const generated = useBlogImage(post.slug);
-  const image = post.cover.image || (size === "lg" ? generated?.hero_url : generated?.card_url) || null;
+/** Use the article's gradient image, with a plain gradient as a safe fallback. */
+const ArticleCover = ({ post, className, priority = false }: Props) => {
+  const { from, to, angle } = post.cover;
+  const image = post.cover.image;
 
   if (image) {
     return (
@@ -37,24 +33,7 @@ const ArticleCover = ({ post, className, size = "sm", priority = false }: Props)
       className={cn("relative overflow-hidden rounded-2xl", className)}
       style={{ background: `linear-gradient(${angle}deg, ${from}, ${to})` }}
       aria-hidden
-    >
-      <div
-        className="absolute inset-0 opacity-[0.18]"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 20% 20%, rgba(255,255,255,.9) 0, transparent 45%), radial-gradient(circle at 85% 70%, rgba(255,255,255,.55) 0, transparent 40%)",
-        }}
-      />
-      <div
-        className="absolute -right-10 -top-16 h-56 w-56 rounded-full border opacity-20"
-        style={{ borderColor: "rgba(255,255,255,.8)", transform: `rotate(${seed % 45}deg)` }}
-      />
-      <div className="absolute inset-0 flex flex-col justify-between p-6">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">
-          {post.category}
-        </span>
-      </div>
-    </div>
+    />
   );
 };
 
