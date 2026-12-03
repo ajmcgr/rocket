@@ -24,7 +24,8 @@ export function blogCoverSvg({ slug, sequence }) {
   const palette = palettes[sequence % palettes.length];
   const seed = hash(slug);
   // A repeated palette still gets a different direction and middle stop.
-  const angle = ((sequence * 47 + seed % 29) % 150 + 20) * Math.PI / 180;
+  // Golden-angle rotation keeps covers visually distinct as the palette cycles.
+  const angle = ((sequence * 137.50776405003785 + (seed % 97) / 100) % 180) * Math.PI / 180;
   const x1 = (0.5 - Math.cos(angle) / 2).toFixed(4);
   const y1 = (0.5 - Math.sin(angle) / 2).toFixed(4);
   const x2 = (0.5 + Math.cos(angle) / 2).toFixed(4);

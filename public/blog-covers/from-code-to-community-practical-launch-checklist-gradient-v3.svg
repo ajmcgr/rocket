@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="wash" x1="0.7733" y1="0.0813" x2="0.2267" y2="0.9187"><stop stop-color="#d8ddff"/><stop offset="0.59" stop-color="#c4b6e7"/><stop offset="1" stop-color="#ffd4a0"/></linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#wash)"/>
+</svg>

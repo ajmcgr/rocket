@@ -120,7 +120,7 @@ try {
 }
 
 const article = parseArticle(raw, articleSource);
-const coverFilename = `${article.slug}-gradient-v2.svg`;
+const coverFilename = `${article.slug}-gradient-v3.svg`;
 const entry = `  {\n    slug: ${JSON.stringify(article.slug)},\n    title: ${JSON.stringify(article.title)},\n    excerpt: ${JSON.stringify(article.excerpt)},\n    readTime: ${JSON.stringify(article.readTime)},\n    date: ${JSON.stringify(publishDate)},\n    category: ${JSON.stringify(article.category)},\n    tags: ${JSON.stringify(article.tags)},\n    cover: ${JSON.stringify(`/blog-covers/${coverFilename}`)},\n    body: md(${JSON.stringify(article.body)}),\n  },`;
 const marker = "export const articles: Article[] = [";
 if (!articleSource.includes(marker)) throw new Error("The articles insertion marker is missing.");
