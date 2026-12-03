@@ -9,10 +9,12 @@ import type { HomeMerchandising as HomeData } from "@/lib/homeMerchandising";
 import { recordDiscoverySearch, recordDiscoverySurfaceView } from "@/lib/discoveryTracking";
 import { track } from "@/lib/analytics";
 import { sellerAttribution } from "@/lib/sellerAttribution";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function Home({ data }: { data: Promise<HomeData> }) {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
+  const { user } = useAuth();
   useEffect(() => { recordDiscoverySurfaceView("homepage"); }, []);
   const search = (event: FormEvent) => {
     event.preventDefault();
@@ -32,6 +34,7 @@ export default function Home({ data }: { data: Promise<HomeData> }) {
       }) }} />
       <SiteHeader />
       <main className="mx-auto max-w-[90rem] px-5 pb-20 sm:px-8">
+        {!user && (
           <section className="flex min-w-0 flex-col items-center justify-center py-6 text-center lg:py-10">
             <h1 className="mx-auto max-w-2xl text-[clamp(2.7rem,4.7vw,5.1rem)] font-bold leading-[.98] tracking-[-.06em] text-neutral-950">
               The open app platform.
@@ -75,6 +78,7 @@ export default function Home({ data }: { data: Promise<HomeData> }) {
               </Link>
             </div>
           </section>
+        )}
         <Suspense
           fallback={
             <div
