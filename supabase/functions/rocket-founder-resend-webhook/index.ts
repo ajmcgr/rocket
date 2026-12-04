@@ -49,6 +49,15 @@ Deno.serve(async (req: Request) => {
   // attempt is being finalized; unrelated mail has no record in this table.
   if (data !== true) {
     const category = event.data.tags?.category;
+    const { data: matched, error: sellerError } = await admin.rpc("record_seller_reminder_resend_event", {
+      p_resend_id: event.data.email_id,
+      p_provider_event_id: id,
+      p_event_type: event.type,
+      p_occurred_at: event.created_at ?? null,
+    });
+    if (sellerError) return json({ error: "Seller reminder event recording failed" }, 500);
+    if (matched === true) return json({ ok: true, matched_seller_reminder: true });
+    if (category === "rocket_seller_reminder") return json({ error: "Seller reminder record not ready" }, 503);
     if (category === "rocket_founder_outreach" || category === "rocket_founder_outreach_test") {
       return json({ error: "Outreach delivery record not ready; retry event" }, 503);
     }

@@ -4,6 +4,7 @@ import { deliverClaimEmail } from "./claim-email.ts";
 import { deliverAcquisitionReviewEmail } from "./acquisition-review-email.ts";
 import { deliverSharingEmail } from "./sharing-email.ts";
 import { deliverInboxEmail } from "./inbox-email.ts";
+import { deliverSellerReminderEmail } from "./seller-reminder-email.ts";
 
 import { renderEmail } from "./layout.ts";
 
@@ -81,6 +82,11 @@ Deno.serve(async (req) => {
     if (input.action === "inbox_email") {
       const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
       const result = await deliverInboxEmail(admin, input, RESEND_API_KEY, FROM_EMAIL, renderEmail);
+      return new Response(JSON.stringify(result.body), { status: result.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    if (input.action === "seller_reminder_email") {
+      const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      const result = await deliverSellerReminderEmail(admin, input, RESEND_API_KEY, FROM_EMAIL, renderEmail);
       return new Response(JSON.stringify(result.body), { status: result.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     if (!authHeader) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });

@@ -108,6 +108,7 @@ export default function Admin() {
   const [acquisitionMetrics, setAcquisitionMetrics] = useState<Row | null>(null);
   const [valuationFunnel, setValuationFunnel] = useState<Row | null>(null);
   const [dealReport, setDealReport] = useState<DealReport | null>(null);
+  const [sellerEmail, setSellerEmail] = useState<Row | null>(null);
   const [today, setToday] = useState<Row[]>([]);
   const [internalTests, setInternalTests] = useState<Row[]>([]);
   const [error, setError] = useState("");
@@ -115,8 +116,8 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
   const [claimFeedback, setClaimFeedback] = useState<{ target: string; message: string; error: boolean } | null>(null);
   const refresh = useCallback(async () => {
-    setError(""); setData(null); setInvestor(null); setJourneys(null); setAcquisitionMetrics(null); setValuationFunnel(null); setDealReport(null); setToday([]); setInternalTests([]);
-    const [result, batch, claims, tests, investorResult, journeyResult, acquisitionResult, valuationResult, dealResult] = await Promise.all([
+    setError(""); setData(null); setInvestor(null); setJourneys(null); setAcquisitionMetrics(null); setValuationFunnel(null); setDealReport(null); setSellerEmail(null); setToday([]); setInternalTests([]);
+    const [result, batch, claims, tests, investorResult, journeyResult, acquisitionResult, valuationResult, dealResult, sellerEmailResult] = await Promise.all([
       adminRpc("rocket_admin_snapshot", { p_section: section === "developer-testing" ? "home" : section === "screenshots" ? "marketing" : section, p_period: period }),
       section === "outreach" ? adminRpc("rocket_admin_outreach_first_batch", {}) : Promise.resolve(null),
       section === "ops" ? adminRpc("rocket_admin_claims", { p_claim: claimId }) : Promise.resolve(null),
@@ -126,6 +127,7 @@ export default function Admin() {
       section === "home" ? adminRpc("rocket_admin_acquisition_metrics", {}) : Promise.resolve(null),
       section === "home" || section === "metrics" ? adminRpc("rocket_admin_valuation_funnel", { p_period: period }) : Promise.resolve(null),
       section === "home" ? adminRpc("rocket_admin_deal_financial_report", {}) : Promise.resolve(null),
+      section === "home" ? adminRpc("rocket_admin_seller_email_metrics", {}) : Promise.resolve(null),
     ]);
     if (result.error) { setError(result.error.message.includes("Admin access denied") ? "Access denied. This workspace is limited to Rocket’s confirmed admin account." : result.error.message); return; }
     if (batch?.error) { setError(batch.error.message); return; }
@@ -141,6 +143,7 @@ export default function Admin() {
     setAcquisitionMetrics(acquisitionResult && !acquisitionResult.error ? obj(acquisitionResult.data) : null);
     setValuationFunnel(valuationResult && !valuationResult.error ? obj(valuationResult.data) : null);
     setDealReport(dealResult && !dealResult.error ? dealResult.data as DealReport : null);
+    setSellerEmail(sellerEmailResult && !sellerEmailResult.error ? obj(sellerEmailResult.data) : null);
   }, [section, period, claimId]);
   useEffect(() => { refresh().catch((cause) => setError((cause as Error).message)); }, [refresh]);
   useEffect(() => {
@@ -262,6 +265,15 @@ export default function Admin() {
       <Panel title="Sell My App campaigns">
         <StatGrid data={valuationFunnel ? obj(valuationFunnel.campaigns) : { campaign_data: null }} />
       </Panel>
+      {section === "home" && <Panel title="Seller activation emails">
+        <p className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">Rollout: {sellerEmail ? String(sellerEmail.mode) : "Reporting unavailable"}. Eligible counts respect the rollout controls; zero while disabled does not mean there are no historical candidates.</p>
+        <StatGrid data={{ eligible_drafts: sellerEmail?.eligible_drafts, eligible_verifications: sellerEmail?.eligible_verifications,
+          sent: sellerEmail?.sent, delivered: sellerEmail?.delivered, clicked: sellerEmail?.clicked,
+          drafts_completed: sellerEmail?.drafts_completed, domains_verified: sellerEmail?.domains_verified,
+          listings_published: sellerEmail?.listings_published, unsubscribed: sellerEmail?.unsubscribed,
+          bounced: sellerEmail?.bounced, complained: sellerEmail?.complained }} />
+        <p className="mt-3 text-sm text-neutral-500">Downstream actions use existing campaign attribution and may be unavailable if a session loses its campaign. Opens are not used as a success metric.</p>
+      </Panel>}
       {journeys && <Panel title="Discovery journeys">
         <StatGrid data={{ visits: journeys.visits, tab_sessions: journeys.tab_sessions, total_searches: journeys.total_searches, search_sessions: journeys.search_sessions, search_result_clicks: journeys.search_result_clicks, zero_result_searches: journeys.zero_result_searches, searches_without_clicks: journeys.searches_without_clicks, search_to_profile: journeys.search_to_profile, search_to_outbound: journeys.search_to_outbound }} />
         <JourneyCards data={rows(journeys.acquisition_sessions)} kind="acquisition" />
