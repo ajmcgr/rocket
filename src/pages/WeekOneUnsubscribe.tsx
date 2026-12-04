@@ -14,7 +14,7 @@ export default function WeekOneUnsubscribe() {
         if (!error && data) setConfirm(null);
         setMessage(error || !data
           ? "We couldn't process your request right now. Please try again."
-          : `You won't receive Rocket's ${kind === "weekly" ? "weekly emails" : kind === "seller" ? "seller reminders" : "one-week follow-up email"}. Account, security, and purchase messages are unaffected.`);
+          : `You won't receive Rocket's ${kind === "weekly" ? "weekly emails" : kind === "seller" ? "seller and ownership reminders" : "one-week follow-up email"}. Account, security, and purchase messages are unaffected.`);
       })
       .catch(() => setMessage("We couldn't process your request right now. Please try again."));
   };
@@ -31,7 +31,7 @@ export default function WeekOneUnsubscribe() {
     }
     if (kind === "weekly" || kind === "seller") {
       setConfirm({ token, kind });
-      setMessage(`Confirm that you want to stop receiving ${kind === "seller" ? "seller reminders" : "weekly Rocket emails"}.`);
+      setMessage(`Confirm that you want to stop receiving ${kind === "seller" ? "seller and ownership reminders" : "weekly Rocket emails"}.`);
       return;
     }
     unsubscribe(token, "week_one");
@@ -41,7 +41,7 @@ export default function WeekOneUnsubscribe() {
     <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-16">
       <h1 className="text-4xl font-bold tracking-tight">Email preferences</h1>
       <p className="mt-6 rounded-xl border border-neutral-200 p-4 text-sm dark:border-neutral-700" role="status">{message}</p>
-      {confirm && <button type="button" onClick={() => unsubscribe(confirm.token, confirm.kind)} className="mt-4 rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white dark:bg-white dark:text-neutral-900">Unsubscribe from {confirm.kind === "seller" ? "seller reminders" : "weekly emails"}</button>}
+      {confirm && <button type="button" onClick={() => unsubscribe(confirm.token, confirm.kind)} className="mt-4 rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white dark:bg-white dark:text-neutral-900">Unsubscribe from {confirm.kind === "seller" ? "seller and ownership reminders" : "weekly emails"}</button>}
     </main>
   </div>;
 }
