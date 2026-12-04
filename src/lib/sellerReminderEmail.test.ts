@@ -25,6 +25,8 @@ describe("seller reminder email", () => {
     expect(content.title).toBe("Verify your app on Rocket");
     expect(content.ctaUrl).toContain(`/apps/add?app=${appId}`);
     expect(content.ctaUrl).not.toContain("token=");
+    expect(content.bodyHtml).toContain("manage your app profile");
+    expect(content.bodyHtml).not.toMatch(/sell|sale|listing/i);
   });
 
   it("does not send when the queue lease is cancelled or unauthorized", async () => {
