@@ -15,7 +15,7 @@ type Reminder = {
 export function sellerReminderContent(job: Reminder) {
   if (!/^[0-9a-f]{64}$/.test(job.unsubscribe_token)) throw new Error("Invalid unsubscribe token");
   const unsubscribeUrl = `https://tryrocket.ai/email/unsubscribe?kind=seller&token=${job.unsubscribe_token}`;
-  const footer = `You received this because you started selling or verifying an app on Rocket. <a href="${unsubscribeUrl}">Stop seller reminders</a>. Account and transaction emails are unaffected.`;
+  const footer = `You received this because you started selling or verifying an app on Rocket. <a href="${unsubscribeUrl}">Stop seller and verification reminders</a>. Account and transaction emails are unaffected.`;
   if (job.kind === "seller_draft") {
     const ctaUrl = "https://tryrocket.ai/sell?utm_source=rocket&utm_medium=email&utm_campaign=seller_draft_reminder";
     return {
@@ -34,8 +34,8 @@ export function sellerReminderContent(job: Reminder) {
     return {
       title: "Verify your app on Rocket",
       preheader: "Continue your app ownership verification.",
-      bodyHtml: "<p>Verify ownership of your app to unlock Rocket’s verified owner features and take the next step towards listing your software for sale.</p>",
-      text: `Verify ownership of your app to unlock Rocket’s verified owner features and take the next step towards listing your software for sale.\n\nVerify my app: ${ctaUrl}\n\nStop seller reminders: ${unsubscribeUrl}`,
+      bodyHtml: "<p>Verify ownership of your app to unlock Rocket’s verified owner features and manage your app profile.</p>",
+      text: `Verify ownership of your app to unlock Rocket’s verified owner features and manage your app profile.\n\nVerify my app: ${ctaUrl}\n\nStop seller and verification reminders: ${unsubscribeUrl}`,
       ctaLabel: "Verify my app",
       ctaUrl,
       footer,
