@@ -39,7 +39,7 @@ export default function SellerReminderPreference() {
   return <div className="mt-6 border-t border-neutral-200 pt-5 dark:border-neutral-700">
     <div className="flex items-center justify-between gap-4">
       <div>
-        <p id="seller-email-label" className="text-sm text-neutral-700 dark:text-neutral-200">Seller journey reminders</p>
+        <p id="seller-email-label" className="text-sm text-neutral-700 dark:text-neutral-200">Seller and ownership reminders</p>
         <p id="seller-email-description" className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">At most one reminder for an unfinished sale draft and one for an unfinished ownership verification.</p>
       </div>
       <button type="button" role="switch" aria-checked={enabled} aria-labelledby="seller-email-label"
