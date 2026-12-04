@@ -5,6 +5,7 @@ import AppLogo from "@/components/AppLogo";
 import { track, trackValuationOnce } from "@/lib/analytics";
 import DeveloperActivationNextSteps from "@/components/DeveloperActivationNextSteps";
 import RocketShare from "@/components/RocketShare";
+import { sellerAttribution } from "@/lib/sellerAttribution";
 
 type FoundApp = { id: string; name: string; description?: string | null; website_url: string; logo_url?: string | null; categories?: string[]; claim_state?: string };
 type Job = { id: string; status: string; app_id?: string | null; error?: string | null; result?: Record<string, unknown> };
@@ -50,6 +51,12 @@ export default function AddApp() {
   const [resolvingApp, setResolvingApp] = useState(Boolean(appId));
 
   useEffect(() => { track("launch_started", { existing_app_link: Boolean(appId) }); }, [appId]);
+
+  useEffect(() => {
+    if (params.get("utm_campaign") !== "domain_verification_reminder") return;
+    if (sellerAttribution()?.campaign === "domain_verification_reminder")
+      sessionStorage.setItem("rocket:sell-journey", "1");
+  }, [params]);
 
   useEffect(() => {
     if (!appId) { setResolvingApp(false); return; }

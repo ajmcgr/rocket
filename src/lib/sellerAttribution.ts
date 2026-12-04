@@ -3,7 +3,8 @@
 export type SellerSource = "direct" | "organic_search" | "x" | "linkedin" |
   "developer_outreach" | "backlink_campaign" | "distribution_partner" |
   "reddit" | "other_referral";
-export type SellerCampaign = "none" | "seller_claim_a" | "seller_valuation_b" | "valuation_card";
+export type SellerCampaign = "none" | "seller_claim_a" | "seller_valuation_b" | "valuation_card" |
+  "seller_draft_reminder" | "domain_verification_reminder";
 export type SellerAttribution = { source: SellerSource; campaign: SellerCampaign };
 export type SellerAnalyticsHandoff = SellerAttribution & { sessionId: string };
 
@@ -11,7 +12,8 @@ const KEY = "rocket:seller-attribution-v1";
 const SESSION_KEY = "rocket_valuation_session";
 const sources = new Set<SellerSource>(["direct", "organic_search", "x", "linkedin",
   "developer_outreach", "backlink_campaign", "distribution_partner", "reddit", "other_referral"]);
-const campaigns = new Set<SellerCampaign>(["none", "seller_claim_a", "seller_valuation_b", "valuation_card"]);
+const campaigns = new Set<SellerCampaign>(["none", "seller_claim_a", "seller_valuation_b", "valuation_card",
+  "seller_draft_reminder", "domain_verification_reminder"]);
 const uuid = (value: unknown): value is string => typeof value === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
@@ -22,11 +24,13 @@ export function classifySellerVisit(url: URL, referrer = ""): SellerAttribution 
   const medium = (params.get("utm_medium") || "").toLowerCase();
   let host = "";
   try { host = new URL(referrer).hostname.toLowerCase(); } catch { /* No referrer. */ }
-  const sellerCampaign: SellerCampaign = campaign === "rocket_seller_claim_a" ? "seller_claim_a"
+  const sellerCampaign: SellerCampaign = campaign === "seller_draft_reminder" ? "seller_draft_reminder"
+    : campaign === "domain_verification_reminder" ? "domain_verification_reminder"
+    : campaign === "rocket_seller_claim_a" ? "seller_claim_a"
     : campaign === "rocket_seller_valuation_b" ? "seller_valuation_b"
       : campaign === "rocket_valuation_card" ? "valuation_card" : "none";
   let sellerSource: SellerSource = "direct";
-  if (source === "rocket_developer_outreach" || sellerCampaign === "seller_claim_a" || sellerCampaign === "seller_valuation_b") sellerSource = "developer_outreach";
+  if (source === "rocket_developer_outreach" || sellerCampaign === "seller_claim_a" || sellerCampaign === "seller_valuation_b" || sellerCampaign === "seller_draft_reminder" || sellerCampaign === "domain_verification_reminder") sellerSource = "developer_outreach";
   else if (source === "x" || source === "twitter" || /(^|\.)(x|twitter)\.com$/.test(host)) sellerSource = "x";
   else if (source === "linkedin" || /(^|\.)linkedin\.com$/.test(host)) sellerSource = "linkedin";
   else if (source === "reddit" || /(^|\.)reddit\.com$/.test(host)) sellerSource = "reddit";
@@ -55,11 +59,15 @@ export function sellerSessionId(): string | null {
 export function sellerAttribution(): SellerAttribution | null {
   if (!sellerTrackingAllowed()) return null;
   try {
+    const current = classifySellerVisit(new URL(window.location.href), document.referrer);
+    if (current.campaign === "seller_draft_reminder" || current.campaign === "domain_verification_reminder") {
+      sessionStorage.setItem(KEY, JSON.stringify(current));
+      return current;
+    }
     const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
     if (sources.has(saved?.source) && campaigns.has(saved?.campaign)) return saved;
-    const classified = classifySellerVisit(new URL(window.location.href), document.referrer);
-    sessionStorage.setItem(KEY, JSON.stringify(classified));
-    return classified;
+    sessionStorage.setItem(KEY, JSON.stringify(current));
+    return current;
   } catch { return null; }
 }
 

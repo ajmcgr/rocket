@@ -59,7 +59,10 @@ describe("founder Resend webhook on a shared Resend account", () => {
     const response = await request();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true, ignored: true, reason: "not founder outreach" });
-    expect(rpc).toHaveBeenCalledOnce();
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenCalledWith("record_seller_reminder_resend_event", expect.objectContaining({
+      p_resend_id: "email_launch",
+    }));
   });
 
   it("retries a tagged founder event until the send attempt exists", async () => {
@@ -78,6 +81,14 @@ describe("founder Resend webhook on a shared Resend account", () => {
     expect(rpc).toHaveBeenCalledWith("rocket_outreach_record_resend_event", expect.objectContaining({
       p_provider_email_id: "email_launch",
     }));
+  });
+
+  it("retries a tagged seller reminder event until its delivery record exists", async () => {
+    const { request } = harness({
+      ...launchEvent,
+      data: { email_id: "email_seller", tags: { category: "rocket_seller_reminder" } },
+    });
+    expect((await request()).status).toBe(503);
   });
 
   it("rejects an invalid webhook signature before recording", async () => {
