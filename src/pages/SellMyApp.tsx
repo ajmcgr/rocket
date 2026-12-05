@@ -35,6 +35,39 @@ const numberFields: Array<{ key: keyof ValuationInputs; label: string; required?
   { key: "trafficGrowthPct", label: "Monthly traffic growth (%)", min: -100, max: 500, step: 0.1 },
 ];
 
+const sellerQuestions = [
+  ["How much is my app worth?", "A sale price depends on actual profit, recurring revenue, transferability and buyer diligence. This calculator gives an illustrative range where there is sufficient financial evidence."],
+  ["How are SaaS businesses valued?", "Small SaaS transactions often use a multiple of annual profit. Where profit is unknown, this calculator uses a cautious annual recurring revenue approach and lowers confidence."],
+  ["Can I value an app without revenue?", "You can enter a pre-revenue app. We explain why traffic alone cannot support a defensible dollar estimate."],
+  ["How accurate is the calculator?", "It is an estimate based on self-reported inputs, not an appraisal or offer. The range can change substantially after verification and due diligence."],
+  ["Can I sell my app on Rocket?", "Yes. Domain-verified owners can publish a Marketplace listing. You can add an asking price or invite offers."],
+];
+
+function SellIntro({ onValuationClick }: { onValuationClick?: () => void }) {
+  return <section className="grid gap-10 py-14 lg:grid-cols-[1.2fr_.8fr] lg:items-center lg:py-20">
+    <div><h1 className="max-w-2xl text-5xl font-bold tracking-tight sm:text-6xl">Sell your app or SaaS business</h1>
+      <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600">List your software business on Rocket Marketplace. Enter your app and sale details before signing up, or use the free valuation calculator to get an illustrative estimate based on revenue, growth and traffic.</p>
+      <div className="mt-8 flex flex-wrap gap-3"><a href="#sell-listing-title" className="inline-flex min-h-12 items-center rounded-xl bg-sky-700 px-6 font-semibold text-white hover:bg-sky-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">Sell my app</a>
+        <a href="#calculator-title" onClick={onValuationClick} className="inline-flex min-h-12 items-center rounded-xl border border-slate-300 bg-white px-6 font-semibold text-slate-900 hover:border-sky-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">Calculate valuation</a></div>
+      <p className="mt-5 text-sm text-slate-500">Start without an account · Sign up to publish · Valuation inputs stay private</p>
+    </div>
+    <div className="grid gap-3 rounded-3xl border border-sky-100 bg-white p-6 shadow-lg shadow-sky-100/60">
+      {["Enter your app|Add your website and sale details before signing up.", "Create your account|Your details stay in this browser while you sign up.", "Verify and publish|Verify your app’s domain to make the listing public. A price is optional."].map((item, index) => { const [title, description] = item.split("|"); return <div key={title} className="flex gap-4 rounded-2xl bg-slate-50 p-4"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-100 font-bold text-sky-700">{index + 1}</span><div><h2 className="font-semibold">{title}</h2><p className="mt-1 text-sm text-slate-600">{description}</p></div></div>; })}
+    </div>
+  </section>;
+}
+
+function SellSearchContent() {
+  return <>
+    <section className="mt-12 max-w-3xl" aria-labelledby="valuation-explained-title">
+      <h2 id="valuation-explained-title" className="text-2xl font-bold">How Rocket estimates your app’s value</h2>
+      <p className="mt-4 leading-7 text-slate-600">The calculator uses annual profit when you provide positive monthly profit. For a recurring-revenue business without profit data, it uses annual recurring revenue with a wider range and lower confidence. Growth, churn, customer concentration and operating complexity add context. Traffic alone does not produce a dollar valuation.</p>
+      <p className="mt-4 leading-7 text-slate-600">Your result is an estimate based on the information you enter, not a guaranteed sale price or buyer offer. You can review the <a href="/valuation-methodology" className="font-semibold text-sky-700 underline">full methodology</a> before using the calculator. Publishing a <a href="/marketplace" className="font-semibold text-sky-700 underline">Marketplace listing</a> is a separate step that requires domain verification and your explicit confirmation.</p>
+    </section>
+    <section className="mt-16 max-w-3xl"><h2 className="text-2xl font-bold">Common questions</h2><div className="mt-5 space-y-3">{sellerQuestions.map(([question, answer]) => <details key={question} open className="rounded-xl border bg-white p-5"><summary className="cursor-pointer font-semibold">{question}</summary><p className="mt-3 text-sm leading-6 text-slate-600">{answer}</p></details>)}</div></section>
+  </>;
+}
+
 export default function SellMyApp() {
   const { user, loading } = useAuth();
   const [inputs, setInputs] = useState<ValuationInputs>(initial);
@@ -413,20 +446,10 @@ export default function SellMyApp() {
   </label>;
 
   if (loading || !draftReady || draftScope !== activeScope)
-    return <div className="rocket-sell-shell min-h-screen bg-[#f5f8fc] text-slate-950"><SiteHeader /><main className="mx-auto max-w-6xl px-5 py-20" aria-busy="true">Loading your sale form…</main></div>;
+    return <div className="rocket-sell-shell min-h-screen bg-[#f5f8fc] text-slate-950"><SiteHeader /><main className="rocket-sell-page mx-auto max-w-6xl px-5 pb-24 sm:px-8"><SellIntro /><section aria-labelledby="sell-listing-title" className="mb-10 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8"><h2 id="sell-listing-title" className="text-3xl font-bold">Sell my app</h2><p className="mt-2 text-slate-600">Enter your app and sale details now. Sign up when you are ready to continue. An asking price is optional.</p><p className="mt-6 text-sm text-slate-600" role="status">Loading your saved sale form…</p></section><section aria-labelledby="calculator-title" className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8"><p className="text-xs font-bold uppercase tracking-widest text-sky-700">Sell My App calculator</p><h2 id="calculator-title" className="mt-2 text-3xl font-bold">Calculate your valuation</h2><p className="mt-2 text-slate-600">Enter revenue and business details to see an illustrative range. The calculator loads without requiring an account.</p></section><SellSearchContent /></main></div>;
   return <div className="rocket-sell-shell min-h-screen bg-[#f5f8fc] text-slate-950"><SiteHeader />
     <main className="rocket-sell-page mx-auto max-w-6xl px-5 pb-24 sm:px-8">
-      <section className="grid gap-10 py-14 lg:grid-cols-[1.2fr_.8fr] lg:items-center lg:py-20">
-        <div><h1 className="max-w-2xl text-5xl font-bold tracking-tight sm:text-6xl">Sell my app</h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600">List your app on Rocket Marketplace. You can also get an optional estimate based on revenue, growth and traffic.</p>
-          <div className="mt-8 flex flex-wrap gap-3"><button onClick={() => sellRef.current?.scrollIntoView({ behavior: "smooth" })} className="min-h-12 rounded-xl bg-sky-700 px-6 font-semibold text-white hover:bg-sky-800">Sell my app</button>
-            <button onClick={() => { if (!startedRef.current) { startedRef.current = true; trackValuationOnce("valuation_started", "session"); } formRef.current?.scrollIntoView({ behavior: "smooth" }); }} className="min-h-12 rounded-xl border border-slate-300 bg-white px-6 font-semibold text-slate-900">Calculate valuation</button></div>
-          <p className="mt-5 text-sm text-slate-500">Start without an account · Sign up to publish · Valuation inputs stay private</p>
-        </div>
-        <div className="grid gap-3 rounded-3xl border border-sky-100 bg-white p-6 shadow-lg shadow-sky-100/60">
-          {["Enter your app|Add your website and sale details before signing up.", "Create your account|Your details stay in this browser while you sign up.", "Verify and publish|Verify your app’s domain to make the listing public. A price is optional."].map((item, index) => { const [title, description] = item.split("|"); return <div key={title} className="flex gap-4 rounded-2xl bg-slate-50 p-4"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-100 font-bold text-sky-700">{index + 1}</span><div><h2 className="font-semibold">{title}</h2><p className="mt-1 text-sm text-slate-600">{description}</p></div></div>; })}
-        </div>
-      </section>
+      <SellIntro onValuationClick={() => { if (!startedRef.current) { startedRef.current = true; trackValuationOnce("valuation_started", "session"); } }} />
       <section ref={sellRef} aria-labelledby="sell-listing-title" className="mb-10 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
         <h2 id="sell-listing-title" className="text-3xl font-bold">Sell my app</h2>
         <p className="mt-2 text-slate-600">Enter your app and sale details now. Sign up when you are ready to continue. An asking price is optional.</p>
@@ -508,12 +531,6 @@ export default function SellMyApp() {
           <div className="rounded-2xl border bg-white p-6"><h3 className="text-xl font-bold">Your inputs</h3><dl className="mt-4 grid grid-cols-2 gap-4 text-sm"><div><dt className="text-slate-500">MRR</dt><dd className="font-semibold">{format(inputs.mrr, inputs.currency)}</dd></div><div><dt className="text-slate-500">Monthly sessions</dt><dd className="font-semibold">{inputs.monthlyTraffic.toLocaleString()}</dd></div>{result.evidence.ga4 && monthlyActiveUsers !== null && <div><dt className="text-slate-500">Monthly active users</dt><dd className="font-semibold">{monthlyActiveUsers.toLocaleString()}</dd></div>}<div><dt className="text-slate-500">Revenue growth</dt><dd className="font-semibold">{inputs.monthlyRevenueGrowthPct}%</dd></div><div><dt className="text-slate-500">Operating history</dt><dd className="font-semibold">{inputs.ageMonths} months</dd></div>{inputs.monthlyProfit !== undefined && <div><dt className="text-slate-500">Monthly profit</dt><dd className="font-semibold">{format(inputs.monthlyProfit, inputs.currency)}</dd></div>}</dl><p className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Data status: {result.evidence.stripe ? "MRR verified through Stripe. " : "Revenue manually entered. "}{result.evidence.ga4 ? `Sessions and traffic sources verified through Google Analytics${ga4Period ? ` (${ga4Period})` : ""}. ` : "Traffic manually entered. "}Other fields remain self-reported. This is an illustrative estimate.</p><h4 className="mt-6 font-semibold">How to strengthen the business</h4><ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-slate-700">{result.suggestions.map((item) => <li key={item}>{item}</li>)}</ul></div></div>
         <details className="rounded-2xl border bg-white p-6"><summary className="cursor-pointer font-semibold">Methodology and assumptions</summary><ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-slate-600">{result.assumptions.map((item) => <li key={item}>{item}</li>)}</ul><p className="mt-4 text-sm text-slate-600">This is an estimate, not a formal appraisal or guaranteed sale price. <a href="/valuation-methodology" className="text-sky-700 underline">Read the full methodology</a>.</p></details>
       </section>}
-      <section className="mt-16 max-w-3xl"><h2 className="text-2xl font-bold">Common questions</h2><div className="mt-5 space-y-3">{[
-        ["How much is my app worth?", "A sale price depends on actual profit, recurring revenue, transferability and buyer diligence. This calculator gives an illustrative range where there is sufficient financial evidence."],
-        ["How are SaaS businesses valued?", "Small SaaS transactions often use a multiple of annual profit. Where profit is unknown, this calculator uses a cautious annual recurring revenue approach and lowers confidence."],
-        ["Can I value an app without revenue?", "You can enter a pre-revenue app. We explain why traffic alone cannot support a defensible dollar estimate."],
-        ["How accurate is the calculator?", "It is an estimate based on self-reported inputs, not an appraisal or offer. The range can change substantially after verification and due diligence."],
-        ["Can I sell my app on Rocket?", "Yes. Domain-verified owners can publish a Marketplace listing. You can add an asking price or invite offers."],
-      ].map(([question, answer]) => <details key={question} open className="rounded-xl border bg-white p-5"><summary className="cursor-pointer font-semibold">{question}</summary><p className="mt-3 text-sm leading-6 text-slate-600">{answer}</p></details>)}</div></section>
+      <SellSearchContent />
     </main></div>;
 }
