@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SellMyApp from "./SellMyApp";
 
@@ -45,9 +46,19 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Sell my app flow", () => {
+  it("serves seller intent, methodology and FAQ content in the initial HTML", () => {
+    const html = renderToString(<SellMyApp />);
+    expect(html).toContain("Sell your app or SaaS business");
+    expect(html).toContain("Calculate your valuation");
+    expect(html).toContain("How Rocket estimates your app");
+    expect(html).toContain("How much is my app worth?");
+    expect(html).toContain("/valuation-methodology");
+    expect(html).not.toContain("Private Startup");
+  });
+
   it("shows the app selector and listing form above the calculator without a valuation", async () => {
     render(<SellMyApp />);
-    expect(await screen.findByRole("heading", { name: "Sell my app", level: 1 })).not.toBeNull();
+    expect(await screen.findByRole("heading", { name: "Sell your app or SaaS business", level: 1 })).not.toBeNull();
     await screen.findByRole("option", { name: /Launch.*verified/ });
     const selector = screen.getByRole("combobox", { name: "Choose your Rocket app" });
     const calculator = screen.getByRole("heading", { name: "Calculate your valuation" });
