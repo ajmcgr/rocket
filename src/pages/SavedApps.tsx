@@ -68,7 +68,7 @@ export default function SavedApps() {
     <Link to="/my-collections" className="inline-flex min-h-11 items-center text-sm font-medium text-sky-800 hover:underline">← My Collections</Link>
     <div className="mt-3 flex items-start justify-between gap-4"><h1 className="font-display text-4xl sm:text-5xl">Saved</h1><CollectionOptions key={user?.id} collection={{ name: "Saved", slug: "saved", visibility: "private", app_count: rows.length, logos: [], updated_at: null }} /></div>
     <p className="mt-2 text-sm text-neutral-500">Private — only you. Your default collection.</p>
-    <p className="mt-3 max-w-2xl text-neutral-600">Your shortlist of apps worth returning to. Looking for a design? <Link to="/saved" className="font-medium text-sky-800 hover:underline">Open Saved Designs in Create</Link>.</p>
+    <p className="mt-3 max-w-2xl text-neutral-600">Your shortlist of apps worth returning to.</p>
     {loading && <div role="status" aria-label="Loading saved apps" aria-busy="true" className="mt-8 grid gap-4 sm:grid-cols-2">{[0, 1, 2, 3].map((item) => <AppCardSkeleton key={item} saved />)}</div>}
     {error && <p role="alert" className="mt-8 rounded-2xl border border-red-200 bg-white p-6 text-red-700">Saved Apps could not be loaded. Please reload.</p>}
     {!loading && !error && rows.length === 0 && <div className="mt-8 rounded-[1.5rem] border border-neutral-200 bg-white p-8 sm:p-10"><h2 className="font-display text-2xl">Your shortlist starts here.</h2><p className="mt-2 text-sm text-neutral-600">Save apps you want to try or revisit. They will appear here.</p><Link to="/discover" className="mt-5 inline-flex min-h-11 items-center font-semibold text-sky-800 hover:underline">Explore apps →</Link></div>}
