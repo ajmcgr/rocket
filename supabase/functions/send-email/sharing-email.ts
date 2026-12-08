@@ -109,7 +109,7 @@ export function sharingEmailContent(job: Job) {
     .slice(0, 120);
   const name = escape(subjectName);
   const url = `https://tryrocket.ai/apps/${encodeURIComponent(slug)}`;
-  const share = `https://tryrocket.ai/apps/${encodeURIComponent(slug)}?utm_source=rocket&utm_medium=email`;
+  const share = `https://tryrocket.ai/apps/${encodeURIComponent(slug)}?share=1&utm_source=rocket&utm_medium=email&utm_campaign=app_published`;
   if (!slug) throw new Error("Invalid app in email queue");
   if (job.kind === "app_saved" || job.kind === "app_collected") {
     const saved = job.kind === "app_saved";
@@ -131,8 +131,10 @@ export function sharingEmailContent(job: Job) {
   if (job.kind === "published")
     return {
       title: `${subjectName} is now on Rocket`,
-      bodyHtml: `<p>Your app is now live on Rocket. People can discover it, save it and explore what you've built.</p><p><a href="${share}" style="color:#00598a;">Share your app</a> · <a href="${url}" style="color:#00598a;">View your listing</a></p><p><img src="https://lcujmvdgczkjxdstzhnr.supabase.co/functions/v1/rocket-share-card?kind=app&amp;id=${encodeURIComponent(slug)}&amp;variant=landscape" alt="${name} share card" width="496" style="display:block;max-width:100%;height:auto;border-radius:12px;" /></p><p>Want more reach? <a href="https://tryrocket.ai/advertise?utm_source=rocket&amp;utm_medium=email&amp;utm_campaign=app_published" style="color:#00598a;">Explore separate paid Featured App and Category Sponsor placements</a>. Ads do not change organic rankings.</p>`,
-      ctaLabel: "Share App",
+      preheader: "Your public listing and share card are ready",
+      bodyHtml: `<p>Your app is live on Rocket. Its public page gives people a place to discover, save and explore what you've built.</p><p>When you're ready, use the sharing tools to post to X or LinkedIn, copy your listing link, or download your personalised share card. Sharing is optional.</p><p><a href="${escape(share)}" style="color:#00598a;">Open sharing tools</a> · <a href="${url}" style="color:#00598a;">View your listing</a></p><p><img src="https://lcujmvdgczkjxdstzhnr.supabase.co/functions/v1/rocket-share-card?kind=app&amp;id=${encodeURIComponent(slug)}&amp;variant=landscape" alt="${name} share card" width="496" style="display:block;max-width:100%;height:auto;border-radius:12px;" /></p>`,
+      text: `Your app is live on Rocket. Sharing is optional.\n\nOpen sharing tools: ${share}\nView your listing: ${url}\n\nYou received this because you published an app on Rocket.`,
+      ctaLabel: "Open sharing tools",
       ctaUrl: share,
       footer: "You received this because you published an app on Rocket.",
     };

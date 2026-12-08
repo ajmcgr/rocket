@@ -8,9 +8,11 @@ export function growthTrackingAllowed() {
 }
 type Target = {kind: "app" | "profile"; identifier: string};
 export function referralTarget(path: string, search: string): Target | null {
-  if (new URLSearchParams(search).get("utm_source") !== "rocket_share") return null;
+  const source = new URLSearchParams(search).get("utm_source");
+  if (source !== "rocket_share" && source !== "rocket_badge") return null;
   const app = path.match(/^\/apps\/([a-z0-9-]{1,120})\/?$/);
   if (app) return {kind: "app", identifier: app[1]};
+  if (source === "rocket_badge") return null;
   const profile = path.match(/^\/@([a-z0-9_]{2,30})\/?$/);
   return profile ? {kind: "profile", identifier: profile[1]} : null;
 }

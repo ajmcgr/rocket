@@ -489,6 +489,7 @@ export default function PublicAppProfile({
                   kind="app"
                   identifier={app.slug || app.id}
                   title={app.name}
+                  autoOpen={typeof window !== "undefined" && new URLSearchParams(window.location.search).get("share") === "1"}
                   version={shareCardVersion(
                     app.name,
                     app.tagline,

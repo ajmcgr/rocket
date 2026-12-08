@@ -13,6 +13,7 @@ type Props = {
   className?: string;
   version?: string;
   onOpen?: () => void;
+  autoOpen?: boolean;
 };
 
 const variants: { key: ShareVariant; label: string; dimensions: string }[] = [
@@ -21,8 +22,8 @@ const variants: { key: ShareVariant; label: string; dimensions: string }[] = [
   { key: "portrait", label: "Portrait", dimensions: "1080 × 1920" },
 ];
 
-export default function RocketShare({ kind, identifier, title, label = "Share", className, version, onOpen }: Props) {
-  const [open, setOpen] = useState(false);
+export default function RocketShare({ kind, identifier, title, label = "Share", className, version, onOpen, autoOpen = false }: Props) {
+  const [open, setOpen] = useState(autoOpen);
   const [variant, setVariant] = useState<ShareVariant>("landscape");
   const [notice, setNotice] = useState("");
   const [downloading, setDownloading] = useState(false);

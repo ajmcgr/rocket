@@ -5,6 +5,11 @@ const {growth,track}=vi.hoisted(()=>({growth:vi.fn(),track:vi.fn()}));
 vi.mock('@/lib/growthTracking',()=>({recordGrowthShare:growth}));
 vi.mock('@/lib/analytics',()=>({track}));
 afterEach(()=>{cleanup();vi.clearAllMocks();vi.unstubAllGlobals();});
+it('opens sharing tools from a deliberate email share link without recording an action',()=>{
+  render(<RocketShare kind="app" identifier="launch" title="Launch" autoOpen/>);
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  expect(growth).not.toHaveBeenCalled();
+});
 it('separates dialog usage from a successful share action and keeps attributed links',async()=>{
   const write=vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal('navigator',{clipboard:{writeText:write}});
