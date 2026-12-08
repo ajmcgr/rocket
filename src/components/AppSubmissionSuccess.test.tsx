@@ -14,9 +14,14 @@ const mocks = vi.hoisted(() => ({
   user: { id: "submitter" } as { id: string } | null,
   loading: false,
   load: vi.fn(),
+  growthShare: vi.fn(),
+  track: vi.fn(),
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => mocks }));
 vi.mock("@/lib/myApps", () => ({ loadMyApps: mocks.load }));
+vi.mock("@/lib/growthTracking", () => ({ recordGrowthShare: mocks.growthShare }));
+vi.mock("@/lib/analytics", () => ({ track: mocks.track }));
+vi.mock("@/components/AppBadgeKit", () => ({ default: () => <div>Rocket badge embed</div> }));
 vi.mock("@/lib/router-compat", () => ({
   Link: ({
     to,
@@ -32,7 +37,7 @@ vi.mock("@/lib/router-compat", () => ({
   ),
 }));
 vi.mock("@/components/RocketShare", () => ({
-  default: () => <button>Share your app</button>,
+  default: ({ label }: { label: string }) => <button>{label}</button>,
 }));
 import AppSubmissionSuccess from "./AppSubmissionSuccess";
 
@@ -52,6 +57,8 @@ beforeEach(() => {
   mocks.user = { id: "submitter" };
   mocks.loading = false;
   mocks.load.mockReset().mockResolvedValue([]);
+  mocks.growthShare.mockReset();
+  mocks.track.mockReset();
   props.onViewApp.mockClear();
 });
 afterEach(cleanup);
@@ -65,7 +72,12 @@ it("keeps publication, optional sharing and view actions without a membership ch
   expect(
     await screen.findByRole("link", { name: "Verify ownership" }),
   ).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Share your app" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "More sharing options" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Share on X" }).getAttribute("href")).toContain("twitter.com/intent/tweet");
+  expect(screen.getByRole("link", { name: "Share on LinkedIn" }).getAttribute("href")).toContain("linkedin.com/sharing/share-offsite");
+  fireEvent.click(screen.getByRole("link", { name: "Share on X" }));
+  expect(mocks.growthShare).toHaveBeenCalledWith("app", "example", "intent");
+  expect(screen.getByText("Add a Rocket badge to your website")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "View your app" }));
   expect(props.onViewApp).toHaveBeenCalledOnce();
   expect(mocks.load).toHaveBeenCalledOnce();
