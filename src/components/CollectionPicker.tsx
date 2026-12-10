@@ -51,14 +51,17 @@ export default function CollectionPicker({
       <DialogTrigger asChild onClick={(event) => event.stopPropagation()}>
         {trigger}
       </DialogTrigger>
-      <CollectionDialogContent onClick={(e) => e.stopPropagation()}>
-        <DialogHeader className="pr-7 text-left">
+      <CollectionDialogContent
+        className="flex flex-col gap-0 overflow-hidden p-0"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <DialogHeader className="shrink-0 px-6 pb-4 pt-6 pr-12 text-left">
           <DialogTitle className="text-xl">Save to collection</DialogTitle>
           <DialogDescription>
             Keep it private or add it to a collection you share.
           </DialogDescription>
         </DialogHeader>
-        <label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border border-neutral-200 p-3 dark:border-neutral-700">
+        <label className="mx-6 mb-4 flex min-h-16 shrink-0 cursor-pointer items-center gap-3 rounded-xl border border-neutral-200 p-3 dark:border-neutral-700">
           <Bookmark
             className="h-5 w-5 text-[#167ac6]"
             fill={saved ? "currentColor" : "none"}
@@ -80,19 +83,23 @@ export default function CollectionPicker({
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="px-6 pb-4 text-sm text-red-600">
             Could not update Saved. Please try again.
           </p>
         )}
-        <CollectionMemberships key={appId} appId={appId} />
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={() => onOpenChange(false)}
-        >
-          Done
-        </Button>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-4">
+          <CollectionMemberships key={appId} appId={appId} />
+        </div>
+        <div className="shrink-0 border-t border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-900">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={() => onOpenChange(false)}
+          >
+            Done
+          </Button>
+        </div>
       </CollectionDialogContent>
     </Dialog>
   );
