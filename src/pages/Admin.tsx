@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Layers3 } from "lucide-react";
 import { Link, useParams, useSearchParams } from "@/lib/router-compat";
 import { supabase } from "@/integrations/supabase/client";
 import "./Admin.css";
@@ -33,7 +34,7 @@ const statLabels: Record<string, string> = { members: "Total Members", profile_v
 const label = (name: string) => statLabels[name] ?? name.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 const count = (value: unknown) => typeof value === "number" ? value.toLocaleString() : "Not tracked";
 const statEmojis: Record<string, string> = {
-  indexed: "📚", discoverable: "🧭", claimed: "✅", domain_verified: "🌐",
+  discoverable: "🧭", claimed: "✅", domain_verified: "🌐",
   traffic_verified: "📈", revenue_verified: "💵", held_ambiguous: "⚠️",
   rocket_id_connected: "🪪", buy_enabled: "🛒", usage_verified: "📊",
   members: "👥", new_members: "🎉", developer_members: "🧑‍💻",
@@ -70,7 +71,10 @@ function StatGrid({ data }: { data: Row }) {
   return <div className="rocket-admin-stats">{Object.entries(data).map(([name, value]) =>
     <div className="rocket-admin-stat" key={name}>
       <div className="rocket-admin-stat-header"><span>{label(name)}</span><img src="/rocket-email-logo.png" alt="" aria-hidden="true" /></div>
-      <div className={`rocket-admin-stat-figure${typeof value === "number" ? "" : " rocket-admin-stat-figure-untracked"}`}><span aria-hidden="true">{statEmojis[name] || "📊"}</span><strong>{count(value)}</strong></div>
+      <div className={`rocket-admin-stat-figure${typeof value === "number" ? "" : " rocket-admin-stat-figure-untracked"}`}>
+        {name === "indexed" ? <Layers3 className="rocket-admin-stat-icon" aria-hidden="true" /> : <span aria-hidden="true">{statEmojis[name] || "📊"}</span>}
+        <strong>{count(value)}</strong>
+      </div>
     </div>)}</div>;
 }
 
