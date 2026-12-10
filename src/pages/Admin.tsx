@@ -33,7 +33,7 @@ const statLabels: Record<string, string> = { members: "Total Members", profile_v
 const label = (name: string) => statLabels[name] ?? name.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 const count = (value: unknown) => typeof value === "number" ? value.toLocaleString() : "Not tracked";
 const statEmojis: Record<string, string> = {
-  indexed: "🗂️", discoverable: "🧭", claimed: "✅", domain_verified: "🌐",
+  indexed: "🚀", discoverable: "🧭", claimed: "✅", domain_verified: "🌐",
   traffic_verified: "📈", revenue_verified: "💵", held_ambiguous: "⚠️",
   rocket_id_connected: "🪪", buy_enabled: "🛒", usage_verified: "📊",
   members: "👥", new_members: "🎉", developer_members: "🧑‍💻",
@@ -61,7 +61,7 @@ const statEmojis: Record<string, string> = {
   seller_claim_a: "🅰️", seller_valuation_b: "🅱️", valuation_card: "🖼️",
 };
 const acquisitionEmojis: Record<string, string> = { direct: "🎯", organic: "🌱", referral: "🔗", social: "💬" };
-const discoveryEmojis: Record<string, string> = { catalogue: "🗂️", categories: "🗂️", collections: "🔖", homepage: "🏠", rankings: "🏆", search: "🔎" };
+const discoveryEmojis: Record<string, string> = { catalogue: "🚀", categories: "🚀", collections: "🔖", homepage: "🏠", rankings: "🏆", search: "🔎" };
 const when = (value: unknown) => typeof value === "string" ? new Date(value).toLocaleString() : "—";
 const appUrl = (row: Row) => `/apps/${encodeURIComponent(String(row.slug || row.id))}`;
 const outreachStatuses = ["eligible", "queued", "sent", "delivered", "clicked", "claimed", "verified", "connected", "bounced", "suppressed", "skipped", "failed"];
