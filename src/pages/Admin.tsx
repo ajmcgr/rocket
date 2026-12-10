@@ -62,7 +62,7 @@ const statEmojis: Record<string, string> = {
   seller_claim_a: "🅰️", seller_valuation_b: "🅱️", valuation_card: "🖼️",
 };
 const acquisitionEmojis: Record<string, string> = { direct: "🎯", organic: "🌱", referral: "🔗", social: "💬" };
-const discoveryEmojis: Record<string, string> = { catalogue: "📚", categories: "🗂️", collections: "🔖", homepage: "🏠", rankings: "🏆", search: "🔎" };
+const discoveryEmojis: Record<string, string> = { categories: "🗂️", collections: "🔖", homepage: "🏠", rankings: "🏆", search: "🔎" };
 const when = (value: unknown) => typeof value === "string" ? new Date(value).toLocaleString() : "—";
 const appUrl = (row: Row) => `/apps/${encodeURIComponent(String(row.slug || row.id))}`;
 const outreachStatuses = ["eligible", "queued", "sent", "delivered", "clicked", "claimed", "verified", "connected", "bounced", "suppressed", "skipped", "failed"];
@@ -83,10 +83,14 @@ function JourneyCards({ data, kind }: { data: Row[]; kind: "acquisition" | "disc
     const name = String(kind === "acquisition" ? row.source : row.surface);
     const title = kind === "discovery" && row.section ? `${label(name)} · ${label(String(row.section))}` : label(name);
     const emoji = kind === "acquisition" ? acquisitionEmojis[name.toLowerCase()] || "🧭" : discoveryEmojis[name.toLowerCase()] || "🧭";
+    const isCatalogue = kind === "discovery" && name.toLowerCase() === "catalogue";
     const value = kind === "acquisition" ? row.sessions : row.visits;
     return <div className="rocket-admin-stat rocket-admin-journey-stat" key={`${name}-${row.section || ""}-${index}`}>
       <div className="rocket-admin-stat-header"><span>{title}</span><img src="/rocket-email-logo.png" alt="" aria-hidden="true" /></div>
-      <div className={`rocket-admin-stat-figure${typeof value === "number" ? "" : " rocket-admin-stat-figure-untracked"}`}><span aria-hidden="true">{emoji}</span><strong>{count(value)}</strong></div>
+      <div className={`rocket-admin-stat-figure${typeof value === "number" ? "" : " rocket-admin-stat-figure-untracked"}`}>
+        {isCatalogue ? <Layers3 className="rocket-admin-stat-icon" aria-hidden="true" /> : <span aria-hidden="true">{emoji}</span>}
+        <strong>{count(value)}</strong>
+      </div>
     </div>;
   })}</div>;
 }
