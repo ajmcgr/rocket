@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SellMyApp from "./SellMyApp";
+import { trackValuationOnce } from "@/lib/analytics";
 
 const mocks = vi.hoisted(() => ({ user: { id: "owner", email: "owner@example.com" } as { id: string; email: string } | null, saveError: false }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
@@ -104,6 +105,27 @@ describe("Sell my app flow", () => {
     render(<SellMyApp />);
     await waitFor(() => expect(screen.getByTestId("sale-listing").getAttribute("data-app-id")).toBe("owned-app"));
     expect(screen.getByTestId("sale-listing").getAttribute("data-draft-description")).toBe("Available for buyers");
+  });
+
+  it("hands a guest from valuation to a prefilled sale form without opening sharing", async () => {
+    mocks.user = null;
+    vi.mocked(trackValuationOnce).mockClear();
+    render(<SellMyApp />);
+    const valuationName = screen.getByRole("textbox", { name: "App name (optional)" });
+    const valuationUrl = screen.getByRole("textbox", { name: "App URL (optional)" });
+    fireEvent.change(valuationName, { target: { value: "Independent App" } });
+    fireEvent.change(valuationUrl, { target: { value: "https://independent.example" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Monthly recurring revenue" }), { target: { value: "1000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Calculate my valuation" }));
+    expect(await screen.findByRole("heading", { name: "Ready to sell your app?" })).not.toBeNull();
+    expect(screen.queryByText(/Preview a clean Rocket card/)).toBeNull();
+    expect(trackValuationOnce).not.toHaveBeenCalledWith("valuation_card_generated", expect.anything(), expect.anything());
+    fireEvent.click(screen.getByRole("button", { name: /Start my sale listing/ }));
+    expect((screen.getByRole("textbox", { name: "App name" }) as HTMLInputElement).value).toBe("Independent App");
+    expect((screen.getByRole("textbox", { name: "App website" }) as HTMLInputElement).value).toBe("https://independent.example");
+    expect(screen.getByRole("link", { name: "Continue to sign up" })).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open share card" }));
+    expect(trackValuationOnce).toHaveBeenCalledWith("valuation_card_generated", "session", expect.anything());
   });
 
   it("carries a new app's name and URL into Rocket's submission flow", async () => {
