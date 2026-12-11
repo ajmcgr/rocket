@@ -29,7 +29,14 @@ const sections: Array<{ id: Section; label: string }> = [
 const adminRpc = supabase.rpc.bind(supabase) as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
 const rows = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : [];
 const obj = (value: unknown): Row => value && typeof value === "object" && !Array.isArray(value) ? value as Row : {};
-const statLabels: Record<string, string> = { indexed: "Indexed Apps", members: "Total Members", profile_views: "App Page Views", claims: "App Claims", submissions: "App Submissions" };
+const statLabels: Record<string, string> = { indexed: "Indexed Apps", members: "Total Members", profile_views: "App Page Views", claims: "App Claims", submissions: "App Submissions",
+  valuation_page_viewed: "Sell Page Viewed · Sessions", valuation_started: "Valuation Started · Sessions",
+  valuation_completed: "Valuation Completed · Sessions", valuation_listing_started: "Listing Form Focused · Sessions",
+  valuation_listing_completed: "Listing Form Completed · Sessions", completed_to_listing_started: "Valuation → Listing · Sessions",
+  unique_valuation_users: "Unique Valuation Users", saved_drafts: "Saved Account Drafts",
+  substantive_saved_drafts: "Drafts With App Details", listings_awaiting_verification: "Sale Listings Awaiting Verification",
+  listings_awaiting_approval: "Listings Awaiting Approval", published_acquisition_listings: "Published Acquisition Listings",
+  rejected_listings: "Rejected Listings", buyer_enquiries: "Buyer Enquiries", completed_acquisitions: "Completed Acquisitions" };
 const label = (name: string) => statLabels[name] ?? name.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 const count = (value: unknown) => typeof value === "number" ? value.toLocaleString() : "Not tracked";
 const statEmojis: Record<string, string> = {
@@ -48,6 +55,10 @@ const statEmojis: Record<string, string> = {
   referral_registrations: "📝", verified_revenue_connections: "💰",
   verified_analytics_connections: "📡", referred_developers_with_claims: "🏷️",
   approved_listings: "🏷️", pending_listings: "📋",
+  unique_valuation_users: "👤", saved_drafts: "💾", substantive_saved_drafts: "📝",
+  listings_awaiting_verification: "🛡️", listings_awaiting_approval: "📋",
+  published_acquisition_listings: "🏷️", rejected_listings: "⛔", buyer_enquiries: "💬",
+  offers: "🤝", completed_acquisitions: "✅",
   valuation_page_viewed: "👀", valuation_started: "🚀", valuation_completed: "✅",
   valuation_signup_started: "👤", valuation_app_selected: "📱", valuation_stripe_connected: "💳",
   valuation_signup_completed: "✅", valuation_draft_restored: "📂", valuation_app_submitted: "🚀",
@@ -262,7 +273,11 @@ export default function Admin() {
           valuation_shared: funnelCount("valuation_shared"),
           valuation_listing_published: funnelCount("valuation_listing_published"),
           completed_to_listing_started: valuationFunnel ? Number(valuationFunnel.completed_to_listing_started ?? 0) : null }} />
-        <p className="mt-3 text-sm text-neutral-500">Counts are distinct browser sessions. Share actions record intent or a download, not confirmed social posts. Form completion and card generation are tracked from this release.</p>
+        <p className="mt-3 text-sm text-neutral-500">Counts are distinct browser sessions within the selected period, not unique people. “Listing Form Focused” records a field focus, not entered details. “Valuation → Listing” requires the events in that order in one session{valuationFunnel && typeof valuationFunnel.completion_to_listing_rate === "number" ? ` (${valuationFunnel.completion_to_listing_rate}% of valuation sessions)` : ""}. Share actions record intent or a download, not confirmed social posts. Form completion and card generation were added after earlier events.</p>
+      </Panel>
+      <Panel title="Seller marketplace pipeline · Current snapshot">
+        <StatGrid data={valuationFunnel?.current_pipeline ? obj(valuationFunnel.current_pipeline) : { pipeline_data: null }} />
+        <p className="mt-3 text-sm text-neutral-500">These are current account drafts and marketplace records across all time, independent of the period above. Empty autosaved drafts are included in “Saved Account Drafts”; “Drafts With App Details” is the more useful intent signal. Unique people cannot be calculated from anonymous browser events. An ordinary app claim is not counted as a sale listing awaiting verification.</p>
       </Panel>
       <Panel title="Sell My App acquisition sources">
         <StatGrid data={valuationFunnel ? obj(valuationFunnel.sources) : { source_data: null }} />
