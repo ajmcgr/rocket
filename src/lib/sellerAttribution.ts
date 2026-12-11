@@ -10,6 +10,7 @@ export type SellerAnalyticsHandoff = SellerAttribution & { sessionId: string };
 
 const KEY = "rocket:seller-attribution-v1";
 const SESSION_KEY = "rocket_valuation_session";
+const REFERRAL_TTL = 7 * 24 * 60 * 60 * 1000;
 const sources = new Set<SellerSource>(["direct", "organic_search", "x", "linkedin",
   "developer_outreach", "backlink_campaign", "distribution_partner", "reddit", "other_referral"]);
 const campaigns = new Set<SellerCampaign>(["none", "seller_claim_a", "seller_valuation_b", "valuation_card",
@@ -60,8 +61,13 @@ export function sellerAttribution(): SellerAttribution | null {
   if (!sellerTrackingAllowed()) return null;
   try {
     const current = classifySellerVisit(new URL(window.location.href), document.referrer);
-    if (current.campaign === "seller_draft_reminder" || current.campaign === "domain_verification_reminder") {
-      sessionStorage.setItem(KEY, JSON.stringify(current));
+    if (current.campaign === "seller_draft_reminder" || current.campaign === "domain_verification_reminder"
+      || current.campaign === "valuation_card") {
+      const previous = JSON.parse(sessionStorage.getItem(KEY) || "null");
+      sessionStorage.setItem(KEY, JSON.stringify({ ...current,
+        at: current.campaign === "valuation_card" && previous?.campaign === "valuation_card" && Number.isFinite(previous.at)
+          && previous.at <= Date.now() && Date.now() - previous.at <= REFERRAL_TTL
+          ? previous.at : Date.now() }));
       return current;
     }
     const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
@@ -69,6 +75,18 @@ export function sellerAttribution(): SellerAttribution | null {
     sessionStorage.setItem(KEY, JSON.stringify(current));
     return current;
   } catch { return null; }
+}
+
+/** A referral signup needs a newly created account after the actual shared-link visit. */
+export function recentValuationCardReferral(accountCreatedAt: string | undefined): boolean {
+  if (!sellerTrackingAllowed() || !accountCreatedAt) return false;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
+    const created = new Date(accountCreatedAt).getTime();
+    return saved?.campaign === "valuation_card" && Number.isFinite(saved.at)
+      && Number.isFinite(created) && created >= saved.at && created <= Date.now() + 60_000
+      && Date.now() - saved.at <= REFERRAL_TTL;
+  } catch { return false; }
 }
 
 export function sellerAnalyticsHandoff(): SellerAnalyticsHandoff | null {
@@ -88,10 +106,10 @@ export function adoptSellerAnalyticsHandoff(value: unknown): void {
   } catch { /* Analytics may be unavailable. */ }
 }
 
-export function sellerShareUrl(platform: "x" | "reddit" | "linkedin" | "native"): string {
+export function sellerShareUrl(platform: "x" | "reddit" | "linkedin" | "native" | "copy"): string {
   const url = new URL("https://tryrocket.ai/sell");
-  url.searchParams.set("utm_source", platform);
-  url.searchParams.set("utm_medium", "social");
+  url.searchParams.set("utm_source", platform === "copy" ? "rocket_valuation_card" : platform);
+  url.searchParams.set("utm_medium", platform === "copy" ? "referral" : "social");
   url.searchParams.set("utm_campaign", "rocket_valuation_card");
   return url.toString();
 }

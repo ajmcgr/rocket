@@ -10,7 +10,7 @@ const allowed = new Set(["valuation_page_viewed","valuation_started","valuation_
   "valuation_signup_completed","valuation_draft_restored","valuation_app_submitted","valuation_ownership_verified",
   "valuation_app_selected","valuation_stripe_connected","valuation_ga4_connected","valuation_saved",
   "valuation_shared","valuation_listing_started","valuation_listing_completed","valuation_card_generated",
-  "valuation_listing_published"]);
+  "valuation_listing_published","valuation_share_cta_clicked","valuation_card_downloaded","valuation_link_copied"]);
 const sources = new Set(["direct","organic_search","x","linkedin","developer_outreach",
   "backlink_campaign","distribution_partner","reddit","other_referral"]);
 const campaigns = new Set(["none","seller_claim_a","seller_valuation_b","valuation_card",
