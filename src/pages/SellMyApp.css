@@ -1,3 +1,8 @@
+/* Keep every share-dialog row at its content height while the dialog scrolls. */
+.rocket-sell-dialog {
+  grid-auto-rows: max-content;
+}
+
 html.dark .rocket-sell-shell {
   background-color: #0f0e0c;
   color: #f8fafc;
