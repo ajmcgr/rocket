@@ -12,3 +12,13 @@ export function valuationShareIconUrl(appUrl: string | undefined): string | null
     return null;
   }
 }
+
+/** Use an owned app's public logo when it is a plain HTTPS asset URL. */
+export function valuationOwnedAppLogoUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash
+      ? url.toString() : null;
+  } catch { return null; }
+}

@@ -116,6 +116,9 @@ export type AnalyticsEvent =
   | "valuation_listing_started"
   | "valuation_listing_completed"
   | "valuation_card_generated"
+  | "valuation_share_cta_clicked"
+  | "valuation_card_downloaded"
+  | "valuation_link_copied"
   | "valuation_listing_published";
 
 const QUEUE_KEY = "__rocketEvents";

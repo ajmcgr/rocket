@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adoptSellerAnalyticsHandoff, classifySellerVisit, sellerAnalyticsHandoff,
-  sellerAttribution, sellerShareUrl } from "./sellerAttribution";
+  recentValuationCardReferral, sellerAttribution, sellerShareUrl } from "./sellerAttribution";
 import { emptySellListingDraft, readPendingSignupDraftForEmail, savePendingSignupDraft } from "./sellListingDraft";
 
 const persisted = new Map<string, string>();
@@ -30,6 +30,15 @@ describe("seller attribution", () => {
   it("attributes valuation card visits through a social campaign link", () => {
     const url = new URL(sellerShareUrl("linkedin"));
     expect(classifySellerVisit(url)).toEqual({ source: "linkedin", campaign: "valuation_card" });
+  });
+
+  it("lets a shared calculator link override a prior campaign and verifies new-account timing", () => {
+    sessionStorage.setItem("rocket:seller-attribution-v1", JSON.stringify({ source: "direct", campaign: "none" }));
+    window.history.replaceState({}, "", "/sell?utm_source=rocket_valuation_card&utm_medium=referral&utm_campaign=rocket_valuation_card");
+    expect(sellerAttribution()).toEqual({ source: "other_referral", campaign: "valuation_card" });
+    expect(recentValuationCardReferral(new Date(Date.now() - 60_000).toISOString())).toBe(false);
+    expect(recentValuationCardReferral(new Date(Date.now() + 1_000).toISOString())).toBe(true);
+    window.history.replaceState({}, "", "/");
   });
 
   it("restores analytics only from an email-matched signup draft and never stores financial inputs", () => {

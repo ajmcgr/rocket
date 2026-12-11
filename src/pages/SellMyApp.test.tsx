@@ -16,7 +16,7 @@ vi.mock("@/lib/myApps", () => ({ loadMyApps: async () => [{
   app: { name: "Claimed App", website_url: "https://example.com" },
 }] }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn(), trackValuationOnce: vi.fn() }));
-vi.mock("@/lib/valuationShareIcon", () => ({ valuationShareIconUrl: () => null }));
+vi.mock("@/lib/valuationShareIcon", () => ({ valuationShareIconUrl: () => null, valuationOwnedAppLogoUrl: () => null }));
 vi.mock("@/lib/rocketAcquisition", () => ({
   acquisitionDb: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }) },
 }));
@@ -124,8 +124,34 @@ describe("Sell my app flow", () => {
     expect((screen.getByRole("textbox", { name: "App name" }) as HTMLInputElement).value).toBe("Independent App");
     expect((screen.getByRole("textbox", { name: "App website" }) as HTMLInputElement).value).toBe("https://independent.example");
     expect(screen.getByRole("link", { name: "Continue to sign up" })).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open share card" }));
+    fireEvent.click(screen.getByRole("button", { name: /Share my valuation/ }));
     expect(trackValuationOnce).toHaveBeenCalledWith("valuation_card_generated", "session", expect.anything());
+  });
+
+  it("requires explicit approval before an estimated amount is shared and offers an attributable link", async () => {
+    mocks.user = null;
+    const copy = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: copy } });
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    render(<SellMyApp />);
+    fireEvent.change(screen.getByRole("textbox", { name: "App name (optional)" }), { target: { value: "Independent App" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Monthly recurring revenue" }), { target: { value: "1000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Calculate my valuation" }));
+    fireEvent.click(screen.getByRole("button", { name: /Share my valuation/ }));
+    expect(trackValuationOnce).toHaveBeenCalledWith("valuation_share_cta_clicked", "session", expect.anything());
+    expect(screen.getByRole("button", { name: "Post on X" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Download PNG" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: /I approve sharing/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Post on X" }));
+    expect(open).toHaveBeenCalledWith(expect.stringContaining("utm_campaign%3Drocket_valuation_card"), "_blank", "noopener,noreferrer");
+    expect(trackValuationOnce).toHaveBeenCalledWith("valuation_shared", "x", expect.objectContaining({ included_amount: true }));
+    fireEvent.change(screen.getByRole("textbox", { name: "App name on card" }), { target: { value: "Another App" } });
+    expect(screen.getByRole("button", { name: "Post on X" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: /I approve sharing/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    await waitFor(() => expect(copy).toHaveBeenCalledWith(expect.stringContaining("utm_campaign=rocket_valuation_card")));
+    expect(copy.mock.calls[0][0]).not.toContain("1000");
+    open.mockRestore();
   });
 
   it("carries a new app's name and URL into Rocket's submission flow", async () => {

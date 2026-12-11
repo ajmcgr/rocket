@@ -36,7 +36,12 @@ const statLabels: Record<string, string> = { indexed: "Indexed Apps", members: "
   unique_valuation_users: "Unique Valuation Users", saved_drafts: "Saved Account Drafts",
   substantive_saved_drafts: "Drafts With App Details", listings_awaiting_verification: "Sale Listings Awaiting Verification",
   listings_awaiting_approval: "Listings Awaiting Approval", published_acquisition_listings: "Published Acquisition Listings",
-  rejected_listings: "Rejected Listings", buyer_enquiries: "Buyer Enquiries", completed_acquisitions: "Completed Acquisitions" };
+  rejected_listings: "Rejected Listings", buyer_enquiries: "Buyer Enquiries", completed_acquisitions: "Completed Acquisitions",
+  valuation_share_cta_clicked: "Share CTA Clicked · Sessions", valuation_card_downloaded: "Card Download Started · Sessions",
+  valuation_link_copied: "Calculator Link Copied · Sessions", valuation_shared: "Share Intent · Sessions",
+  referral_visits: "Card Referral Visits · Sessions", referred_valuations_started: "Referred Valuations Started · Sessions",
+  referred_valuations_completed: "Referred Valuations Completed · Sessions",
+  referred_registrations: "Referred Registrations · Sessions", referred_listings: "Referred Listings · Sessions" };
 const label = (name: string) => statLabels[name] ?? name.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 const count = (value: unknown) => typeof value === "number" ? value.toLocaleString() : "Not tracked";
 const statEmojis: Record<string, string> = {
@@ -65,6 +70,8 @@ const statEmojis: Record<string, string> = {
   valuation_ownership_verified: "🛡️",
   valuation_ga4_connected: "📈", valuation_saved: "💾", valuation_shared: "📣",
   valuation_listing_started: "🏷️", valuation_listing_completed: "📋", valuation_card_generated: "🖼️",
+  valuation_share_cta_clicked: "👆", valuation_card_downloaded: "⬇️", valuation_link_copied: "🔗",
+  referred_valuations_started: "🚀", referred_valuations_completed: "✅", referred_registrations: "📝", referred_listings: "🏷️",
   valuation_listing_published: "🤝", completed_to_listing_started: "➡️",
   organic_search: "🌱", x: "𝕏", linkedin: "🔗", developer_outreach: "✉️",
   backlink_campaign: "🔗", distribution_partner: "🤝", reddit: "👽",
@@ -270,10 +277,17 @@ export default function Admin() {
           valuation_stripe_connected: funnelCount("valuation_stripe_connected"),
           valuation_ga4_connected: funnelCount("valuation_ga4_connected"),
           valuation_saved: funnelCount("valuation_saved"),
+          valuation_share_cta_clicked: funnelCount("valuation_share_cta_clicked"),
           valuation_shared: funnelCount("valuation_shared"),
+          valuation_card_downloaded: funnelCount("valuation_card_downloaded"),
+          valuation_link_copied: funnelCount("valuation_link_copied"),
           valuation_listing_published: funnelCount("valuation_listing_published"),
           completed_to_listing_started: valuationFunnel ? Number(valuationFunnel.completed_to_listing_started ?? 0) : null }} />
-        <p className="mt-3 text-sm text-neutral-500">Counts are distinct browser sessions within the selected period, not unique people. “Listing Form Focused” records a field focus, not entered details. “Valuation → Listing” requires the events in that order in one session{valuationFunnel && typeof valuationFunnel.completion_to_listing_rate === "number" ? ` (${valuationFunnel.completion_to_listing_rate}% of valuation sessions)` : ""}. Share actions record intent or a download, not confirmed social posts. Form completion and card generation were added after earlier events.</p>
+        <p className="mt-3 text-sm text-neutral-500">Counts are distinct browser sessions within the selected period, not unique people. “Listing Form Focused” records a field focus, not entered details. “Valuation → Listing” requires the events in that order in one session{valuationFunnel && typeof valuationFunnel.completion_to_listing_rate === "number" ? ` (${valuationFunnel.completion_to_listing_rate}% of valuation sessions)` : ""}. Share intent means a compose screen or copied post, not confirmed publication. A download start means the browser was asked to save a card, not proof of a saved file. Form completion and card generation were added after earlier events.</p>
+      </Panel>
+      <Panel title="Valuation card referrals">
+        <StatGrid data={valuationFunnel?.sharing ? obj(valuationFunnel.sharing) : { referral_data: null }} />
+        <p className="mt-3 text-sm text-neutral-500">Visits and later stages carry the valuation-card campaign label when attribution survives the journey. These are sessions, can include self or internal visits, and are not proof of a published social post. Unavailable historical tracking is not zero activity.</p>
       </Panel>
       <Panel title="Seller marketplace pipeline · Current snapshot">
         <StatGrid data={valuationFunnel?.current_pipeline ? obj(valuationFunnel.current_pipeline) : { pipeline_data: null }} />
