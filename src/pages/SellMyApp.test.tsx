@@ -154,6 +154,23 @@ describe("Sell my app flow", () => {
     open.mockRestore();
   });
 
+  it("copies the referral link when the Clipboard API rejects the request", async () => {
+    mocks.user = null;
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error("blocked")) } });
+    const fallback = vi.fn().mockReturnValue(true);
+    Object.defineProperty(document, "execCommand", { configurable: true, value: fallback });
+    render(<SellMyApp />);
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Monthly recurring revenue" }), { target: { value: "1000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Calculate my valuation" }));
+    fireEvent.click(screen.getByRole("button", { name: /Share my valuation/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /I approve sharing/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    await waitFor(() => expect(fallback).toHaveBeenCalledWith("copy"));
+    expect(screen.getAllByRole("status").at(-1)?.textContent).toContain("Attributable calculator link copied");
+    expect(trackValuationOnce).toHaveBeenCalledWith("valuation_link_copied", "session");
+    delete (document as Document & { execCommand?: typeof document.execCommand }).execCommand;
+  });
+
   it("carries a new app's name and URL into Rocket's submission flow", async () => {
     render(<SellMyApp />);
     await screen.findByRole("option", { name: /Launch.*verified/ });
