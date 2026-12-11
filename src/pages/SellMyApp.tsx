@@ -19,6 +19,28 @@ import "./SellMyApp.css";
 const initial: ValuationInputs = { currency: "USD", mrr: 0, monthlyTraffic: 0, monthlyRevenueGrowthPct: 0, ageMonths: 0, businessModel: "saas" };
 const models: Record<string, string> = { saas: "SaaS", ai: "AI application", mobile: "Mobile application", subscription: "Subscription software", one_time: "One-time purchase software", marketplace: "Marketplace", other: "Other" };
 const format = (amount: number, currency: ValuationInputs["currency"]) => new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+async function copyText(value: string) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return;
+    }
+  } catch { /* Try the selection fallback below. */ }
+  const field = document.createElement("textarea");
+  field.value = value;
+  field.readOnly = true;
+  field.tabIndex = -1;
+  field.setAttribute("aria-hidden", "true");
+  field.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+  const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  (document.querySelector(".rocket-sell-dialog") || document.body).append(field);
+  field.focus();
+  field.select();
+  let copied = false;
+  try { copied = document.execCommand("copy"); }
+  finally { field.remove(); previousFocus?.focus(); }
+  if (!copied) throw new Error("Clipboard unavailable");
+}
 const numberFields: Array<{ key: keyof ValuationInputs; label: string; required?: boolean; min?: number; max?: number; step?: number }> = [
   { key: "mrr", label: "Monthly recurring revenue", required: true, min: 0 },
   { key: "monthlyTraffic", label: "Monthly website visits", required: true, min: 0 },
@@ -334,6 +356,7 @@ export default function SellMyApp() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Please check your inputs."); }
   };
   const openShareCard = () => {
+    setError(""); setNotice("");
     setShareOpen(true);
     trackValuationOnce("valuation_share_cta_clicked", "session", { has_value: result?.central !== null });
     trackValuationOnce("valuation_card_generated", "session", { has_rocket_app: Boolean(appId), has_value: result?.central !== null });
@@ -354,7 +377,7 @@ export default function SellMyApp() {
       : platform === "reddit" ? `https://www.reddit.com/submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(text)}`
       : `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
     window.open(target, "_blank", "noopener,noreferrer");
-    if (platform === "linkedin") void navigator.clipboard?.writeText(text).then(() => {
+    if (platform === "linkedin") void copyText(text).then(() => {
       setNotice("Suggested post copied. Paste it into the LinkedIn composer.");
     }).catch(() => { setNotice("LinkedIn opened with your Rocket link. Copy the suggested post from the card to add your text."); });
     trackValuationOnce("valuation_shared", platform, { platform, included_amount: result.central !== null, included_name: hasSharedAppIdentity });
@@ -362,7 +385,7 @@ export default function SellMyApp() {
   const copyShareText = async () => {
     if (!shareReady) return;
     try {
-      await navigator.clipboard.writeText(suggestedPost);
+      await copyText(suggestedPost);
       setNotice("Suggested post copied. Paste it into your social draft.");
       trackValuationOnce("valuation_shared", "copy_text", { platform: "copy_text", included_amount: result?.central !== null });
     } catch { setError("Could not copy the post. Select the text and copy it manually."); }
@@ -370,7 +393,7 @@ export default function SellMyApp() {
   const copyShareLink = async () => {
     if (!shareReady) return;
     try {
-      await navigator.clipboard.writeText(sellerShareUrl("copy"));
+      await copyText(sellerShareUrl("copy"));
       setNotice("Attributable calculator link copied.");
       trackValuationOnce("valuation_link_copied", "session");
     } catch { setError("Could not copy the link. Select it and copy it manually."); }
@@ -562,6 +585,7 @@ export default function SellMyApp() {
           {result.central !== null && <label className="mt-5 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-slate-800"><input type="checkbox" checked={shareApproved} onChange={(event) => setShareApproved(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-sky-700" /><span>I approve sharing my app name, public icon and <strong>{format(result.central, result.currency)} illustrative estimate</strong>. This value may be visible publicly in an image or social post.</span></label>}
           <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-sm font-semibold text-slate-900">Suggested post</p><p className="mt-2 text-sm text-slate-700">{suggestedPost}</p><button type="button" disabled={!shareReady} onClick={() => void copyShareText()} className="mt-3 min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">Copy suggested post</button></div>
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4"><label className="text-sm font-semibold text-slate-900">Attributable calculator link<input readOnly value={sellerShareUrl("copy")} onFocus={(event) => event.target.select()} className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-xs text-slate-700" /></label><button type="button" disabled={!shareReady} onClick={() => void copyShareLink()} className="mt-3 min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">Copy link</button></div>
+          {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice && <p role="status" className="rounded-lg bg-sky-50 p-3 text-sm text-sky-800">{notice}</p>}
           <div className="mt-5 flex flex-wrap gap-3"><button type="button" disabled={!shareReady} onClick={() => void shareCard()} className="min-h-11 rounded-xl bg-sky-700 px-5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Share image</button><button type="button" disabled={!shareReady} onClick={() => void download()} className="min-h-11 rounded-xl border border-slate-300 px-5 font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">Download PNG</button><button type="button" disabled={!shareReady} onClick={() => share("x")} className="min-h-11 rounded-xl border border-slate-300 px-5 font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">Post on X</button><button type="button" disabled={!shareReady} onClick={() => share("reddit")} className="min-h-11 rounded-xl border border-slate-300 px-5 font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">Post on Reddit</button><button type="button" disabled={!shareReady} onClick={() => share("linkedin")} className="min-h-11 rounded-xl border border-slate-300 px-5 font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">Post on LinkedIn</button></div>
           <p className="mt-3 text-xs text-slate-500">X and LinkedIn open compose screens; neither confirms that you posted. LinkedIn does not accept prefilled text from this link, so copy the suggested post first. To include the card image, attach the downloaded PNG. The card and link contain no revenue or traffic inputs.</p>
           </DialogContent>
