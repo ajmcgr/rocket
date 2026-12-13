@@ -33,7 +33,7 @@ describe("AddApp", () => {
       expect(container.textContent).toContain("Media");
       expect(container.textContent).toContain("Verify this app");
       expect(container.querySelector("form")).toBeNull();
-      expect(mocks.invoke).not.toHaveBeenCalled();
+      expect(mocks.invoke).toHaveBeenCalledWith("rocket-apps", { body: { action: "resume_verification", app_id: appId } });
     } finally {
       await act(async () => { root.unmount(); });
       container.remove();

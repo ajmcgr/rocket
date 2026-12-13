@@ -966,7 +966,7 @@ async function claim(userId: string, appId: string, method: string, evidence = "
 async function verify(userId: string, challengeId: string, token: string) {
   if (
     !/^[0-9a-f-]{36}$/i.test(challengeId) ||
-    !/^[A-Za-z0-9_-]{40,60}$/.test(token)
+    (token !== "" && !/^[A-Za-z0-9_-]{40,60}$/.test(token))
   )
     throw new Error("Invalid verification request");
   const item = await admin
@@ -982,34 +982,41 @@ async function verify(userId: string, challengeId: string, token: string) {
     new Date(item.data.expires_at).getTime() <= Date.now()
   )
     throw new Error("Verification challenge is invalid or expired");
-  const expected = `rocket-verification=${token}`;
+  let publishedToken = token;
   if (item.data.method === "dns_txt") {
     const records = await Deno.resolveDns(
       `_rocket-verify.${item.data.hostname}`,
       "TXT",
     );
-    if (!records.some((parts) => parts.join("") === expected))
+    const candidates = records.map((parts) => parts.join(""))
+      .filter((value) => /^rocket-verification=[A-Za-z0-9_-]{40,60}$/.test(value));
+    if (token && !candidates.includes(`rocket-verification=${token}`))
       throw new Error("The required DNS TXT record was not found");
+    if (!token) {
+      for (const value of candidates) {
+        const candidate = value.slice("rocket-verification=".length);
+        if (await verificationTokenHash(candidate) === item.data.token_hash) {
+          publishedToken = candidate;
+          break;
+        }
+      }
+      if (!publishedToken) throw new Error("The required DNS TXT record was not found");
+    }
   } else {
     const response = await fetchPublicBytes(
       `https://${item.data.hostname}/.well-known/rocket-verification.txt`,
       4096,
     );
-    if (
-      !response.contentType.startsWith("text/") ||
-      new TextDecoder().decode(response.bytes).trim() !== expected
-    )
+    const published = new TextDecoder().decode(response.bytes).trim();
+    if (!response.contentType.startsWith("text/") ||
+      !/^rocket-verification=[A-Za-z0-9_-]{40,60}$/.test(published) ||
+      (token && published !== `rocket-verification=${token}`))
       throw new Error(
         "The verification file does not contain the expected value",
       );
+    if (!token) publishedToken = published.slice("rocket-verification=".length);
   }
-  const hash = Array.from(
-    new Uint8Array(
-      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)),
-    ),
-  )
-    .map((x) => x.toString(16).padStart(2, "0"))
-    .join("");
+  const hash = await verificationTokenHash(publishedToken);
   const finished = await admin.rpc("complete_app_domain_verification", {
     p_challenge_id: challengeId,
     p_user_id: userId,
@@ -1017,6 +1024,82 @@ async function verify(userId: string, challengeId: string, token: string) {
   });
   if (finished.error) throw finished.error;
   return finished.data;
+}
+
+async function verificationTokenHash(token: string) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))))
+    .map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+async function resumeVerification(userId: string, appId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(appId)) throw new Error("Invalid app");
+  const result = await admin.from("app_verification_challenges")
+    .select("id,method,hostname,expires_at")
+    .eq("user_id", userId).eq("app_id", appId).eq("status", "pending")
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (result.error) throw result.error;
+  const row = result.data;
+  return row ? {
+    status: "pending", challenge_id: row.id, method: row.method,
+    host: row.method === "dns_txt" ? `_rocket-verify.${row.hostname}`
+      : `https://${row.hostname}/.well-known/rocket-verification.txt`,
+    expires_at: row.expires_at,
+  } : { status: "none" };
+}
+
+async function activationStatus(userId: string, appId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(appId)) throw new Error("Invalid app");
+  const owner = await admin.from("app_owners").select("verification_level")
+    .eq("app_id", appId).eq("user_id", userId).is("revoked_at", null).maybeSingle();
+  if (owner.error || !owner.data) throw new Error("App owner access required");
+  const [selection, trafficConnections, stripeBinding, revenueSource, listing] = await Promise.all([
+    admin.from("app_provider_selection").select("analytics_provider,revenue_provider").eq("app_id", appId).eq("owner_user_id", userId).maybeSingle(),
+    admin.from("app_data_connections").select("id,provider,status,last_successful_sync").eq("app_id", appId).eq("owner_user_id", userId).in("provider", ["ga4", "posthog"]),
+    admin.from("app_revenue_bindings").select("connection_id,mapping_version").eq("app_id", appId).eq("owner_user_id", userId).maybeSingle(),
+    admin.from("app_verified_revenue_sources").select("connection_id,provider,mapping_version,last_successful_sync").eq("app_id", appId).eq("owner_user_id", userId).maybeSingle(),
+    admin.from("rocket_acquisition_listings").select("status,review_status").eq("app_id", appId).eq("seller_user_id", userId).maybeSingle(),
+  ]);
+  if ([selection, trafficConnections, stripeBinding, revenueSource, listing].some((result) => result.error))
+    throw new Error("Activation status unavailable");
+  const fresh = (date?: string | null) => !!date && Number.isFinite(Date.parse(date))
+    && Date.now() - Date.parse(date) < 72 * 3600_000;
+  const analyticsProvider = selection.data?.analytics_provider;
+  const trafficConnection = trafficConnections.data?.find((row) => row.provider === analyticsProvider);
+  const trafficPoints = trafficConnection ? await admin.from("app_metric_points").select("id")
+    .eq("app_id", appId).eq("connection_id", trafficConnection.id)
+    .eq("verification_status", "verified").limit(1) : null;
+  if (trafficPoints?.error) throw new Error("Activation status unavailable");
+  const traffic = trafficConnection?.status === "active" && fresh(trafficConnection.last_successful_sync)
+    && !!trafficPoints?.data?.length
+    ? "verified" : trafficConnections.data?.length ? "attention" : "not_started";
+  let revenue: "verified" | "attention" | "not_started" = "not_started";
+  if (selection.data?.revenue_provider === "stripe" && stripeBinding.data) {
+    const [connection, points] = await Promise.all([
+      admin.from("app_revenue_connections").select("status,last_successful_sync,livemode")
+        .eq("id", stripeBinding.data.connection_id).eq("owner_user_id", userId).maybeSingle(),
+      admin.from("app_revenue_metric_points").select("observed_at").eq("app_id", appId)
+        .eq("connection_id", stripeBinding.data.connection_id)
+        .eq("mapping_version", stripeBinding.data.mapping_version)
+        .eq("verification_status", "verified").eq("source_livemode", true)
+        .order("observed_at", { ascending: false }).limit(1),
+    ]);
+    if (connection.error || points.error) throw new Error("Activation status unavailable");
+    revenue = connection.data?.status === "active" && connection.data.livemode
+      && fresh(connection.data.last_successful_sync) && fresh(points.data?.[0]?.observed_at) ? "verified" : "attention";
+  } else if (revenueSource.data) {
+    const source = revenueSource.data;
+    const points = await admin.from("app_verified_revenue_points").select("verified_at")
+      .eq("app_id", appId).eq("connection_id", source.connection_id)
+      .eq("mapping_version", source.mapping_version).eq("provider", source.provider)
+      .order("verified_at", { ascending: false }).limit(1);
+    if (points.error) throw new Error("Activation status unavailable");
+    revenue = selection.data?.revenue_provider === source.provider && fresh(source.last_successful_sync)
+      && fresh(points.data?.[0]?.verified_at) ? "verified" : "attention";
+  }
+  return { traffic, revenue,
+    offers: listing.data?.review_status === "approved" && ["for_sale", "open_to_offers"].includes(listing.data.status)
+      ? "enabled" : listing.data && listing.data.status !== "not_for_sale" ? "pending" : "off" };
 }
 
 Deno.serve(async (req) => {
@@ -1174,6 +1257,10 @@ Deno.serve(async (req) => {
             text(body.token, 60),
           ),
         );
+      case "resume_verification":
+        return json(await resumeVerification(user.id, text(body.app_id, 36)));
+      case "activation_status":
+        return json(await activationStatus(user.id, text(body.app_id, 36)));
       case "add_source": {
         const appId = text(body.app_id, 36);
         if (!/^[0-9a-f-]{36}$/i.test(appId)) throw new Error("Invalid app");

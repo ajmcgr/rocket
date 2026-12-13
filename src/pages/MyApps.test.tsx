@@ -91,7 +91,7 @@ describe("My Apps next actions", () => {
         container.querySelector('a[href="/my-apps/app-owned"]')?.textContent,
       ).toContain("Owned app");
       expect(
-        container.querySelector('a[href="/my-apps/app-pending"]')?.textContent,
+        container.querySelector('a[href="/apps/add?app=app-pending"]')?.textContent,
       ).toContain("Pending app");
       expect(
         container.querySelector('a[href="/apps/add?app=app-submitted"]')?.textContent,
@@ -99,6 +99,8 @@ describe("My Apps next actions", () => {
       expect(container.textContent).toContain("Submitted · ownership unverified");
       expect(container.textContent).not.toContain("Your domain is verified");
       expect(container.textContent).toContain("Claim pending");
+      expect(container.textContent).toContain("Next: Claim and verify");
+      expect(container.textContent).toContain("Review acquisition readiness");
       expect(
         container.querySelector('[aria-label="Owned app analytics preview"]'),
       ).toBeNull();
