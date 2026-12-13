@@ -4,17 +4,17 @@ import SiteHeader from "@/components/SiteHeader";
 
 export default function WeekOneUnsubscribe() {
   const [message, setMessage] = useState("Processing your request…");
-  const [confirm, setConfirm] = useState<{ token: string; kind: "weekly" | "seller" } | null>(null);
+  const [confirm, setConfirm] = useState<{ token: string; kind: "weekly" | "seller" | "lifecycle" } | null>(null);
   const started = useRef(false);
-  const unsubscribe = (token: string, kind: "weekly" | "seller" | "week_one") => {
+  const unsubscribe = (token: string, kind: "weekly" | "seller" | "week_one" | "lifecycle") => {
     setMessage("Processing your request…");
-    const rpc = kind === "weekly" ? "unsubscribe_weekly_email" : kind === "seller" ? "unsubscribe_seller_reminders" : "unsubscribe_week_one_email";
+    const rpc = kind === "weekly" ? "unsubscribe_weekly_email" : kind === "seller" ? "unsubscribe_seller_reminders" : kind === "lifecycle" ? "unsubscribe_founder_lifecycle_emails" : "unsubscribe_week_one_email";
     void Promise.resolve(supabase.rpc(rpc as never, { p_token: token } as never))
       .then(({ data, error }) => {
         if (!error && data) setConfirm(null);
         setMessage(error || !data
           ? "We couldn't process your request right now. Please try again."
-          : `You won't receive Rocket's ${kind === "weekly" ? "weekly emails" : kind === "seller" ? "seller and ownership reminders" : "one-week follow-up email"}. Account, security, and purchase messages are unaffected.`);
+          : `You won't receive Rocket's ${kind === "weekly" ? "weekly emails" : kind === "seller" ? "seller and ownership reminders" : kind === "lifecycle" ? "founder progress emails" : "one-week follow-up email"}. Account, security, and purchase messages are unaffected.`);
       })
       .catch(() => setMessage("We couldn't process your request right now. Please try again."));
   };
@@ -29,9 +29,9 @@ export default function WeekOneUnsubscribe() {
       setMessage("This unsubscribe link is incomplete. Contact Rocket if you need help.");
       return;
     }
-    if (kind === "weekly" || kind === "seller") {
+    if (kind === "weekly" || kind === "seller" || kind === "lifecycle") {
       setConfirm({ token, kind });
-      setMessage(`Confirm that you want to stop receiving ${kind === "seller" ? "seller and ownership reminders" : "weekly Rocket emails"}.`);
+      setMessage(`Confirm that you want to stop receiving ${kind === "seller" ? "seller and ownership reminders" : kind === "lifecycle" ? "founder progress emails" : "weekly Rocket emails"}.`);
       return;
     }
     unsubscribe(token, "week_one");
@@ -41,7 +41,7 @@ export default function WeekOneUnsubscribe() {
     <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-16">
       <h1 className="text-4xl font-bold tracking-tight">Email preferences</h1>
       <p className="mt-6 rounded-xl border border-neutral-200 p-4 text-sm dark:border-neutral-700" role="status">{message}</p>
-      {confirm && <button type="button" onClick={() => unsubscribe(confirm.token, confirm.kind)} className="mt-4 rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white dark:bg-white dark:text-neutral-900">Unsubscribe from {confirm.kind === "seller" ? "seller and ownership reminders" : "weekly emails"}</button>}
+      {confirm && <button type="button" onClick={() => unsubscribe(confirm.token, confirm.kind)} className="mt-4 rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white dark:bg-white dark:text-neutral-900">Unsubscribe from {confirm.kind === "seller" ? "seller and ownership reminders" : confirm.kind === "lifecycle" ? "founder progress emails" : "weekly emails"}</button>}
     </main>
   </div>;
 }

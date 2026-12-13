@@ -25,6 +25,8 @@ describe("seller attribution", () => {
       .toEqual({ source: "distribution_partner", campaign: "none" });
     expect(classifySellerVisit(new URL("https://tryrocket.ai/sell?utm_source=rocket_backlink")))
       .toEqual({ source: "backlink_campaign", campaign: "none" });
+    expect(classifySellerVisit(new URL("https://tryrocket.ai/sell?utm_source=rocket&utm_medium=email&utm_campaign=founder_valuation_no_listing")))
+      .toEqual({ source: "lifecycle_email", campaign: "founder_valuation_no_listing" });
   });
 
   it("attributes valuation card visits through a social campaign link", () => {

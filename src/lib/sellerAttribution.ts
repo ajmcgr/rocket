@@ -2,9 +2,9 @@
 // a referrer URL, query string, email address, or financial inputs in telemetry.
 export type SellerSource = "direct" | "organic_search" | "x" | "linkedin" |
   "developer_outreach" | "backlink_campaign" | "distribution_partner" |
-  "reddit" | "other_referral";
+  "reddit" | "other_referral" | "lifecycle_email";
 export type SellerCampaign = "none" | "seller_claim_a" | "seller_valuation_b" | "valuation_card" |
-  "seller_draft_reminder" | "domain_verification_reminder";
+  "seller_draft_reminder" | "domain_verification_reminder" | "founder_valuation_no_listing";
 export type SellerAttribution = { source: SellerSource; campaign: SellerCampaign };
 export type SellerAnalyticsHandoff = SellerAttribution & { sessionId: string };
 
@@ -12,9 +12,9 @@ const KEY = "rocket:seller-attribution-v1";
 const SESSION_KEY = "rocket_valuation_session";
 const REFERRAL_TTL = 7 * 24 * 60 * 60 * 1000;
 const sources = new Set<SellerSource>(["direct", "organic_search", "x", "linkedin",
-  "developer_outreach", "backlink_campaign", "distribution_partner", "reddit", "other_referral"]);
+  "developer_outreach", "backlink_campaign", "distribution_partner", "reddit", "other_referral", "lifecycle_email"]);
 const campaigns = new Set<SellerCampaign>(["none", "seller_claim_a", "seller_valuation_b", "valuation_card",
-  "seller_draft_reminder", "domain_verification_reminder"]);
+  "seller_draft_reminder", "domain_verification_reminder", "founder_valuation_no_listing"]);
 const uuid = (value: unknown): value is string => typeof value === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
@@ -27,11 +27,13 @@ export function classifySellerVisit(url: URL, referrer = ""): SellerAttribution 
   try { host = new URL(referrer).hostname.toLowerCase(); } catch { /* No referrer. */ }
   const sellerCampaign: SellerCampaign = campaign === "seller_draft_reminder" ? "seller_draft_reminder"
     : campaign === "domain_verification_reminder" ? "domain_verification_reminder"
+    : campaign === "founder_valuation_no_listing" ? "founder_valuation_no_listing"
     : campaign === "rocket_seller_claim_a" ? "seller_claim_a"
     : campaign === "rocket_seller_valuation_b" ? "seller_valuation_b"
       : campaign === "rocket_valuation_card" ? "valuation_card" : "none";
   let sellerSource: SellerSource = "direct";
-  if (source === "rocket_developer_outreach" || sellerCampaign === "seller_claim_a" || sellerCampaign === "seller_valuation_b" || sellerCampaign === "seller_draft_reminder" || sellerCampaign === "domain_verification_reminder") sellerSource = "developer_outreach";
+  if (sellerCampaign === "founder_valuation_no_listing") sellerSource = "lifecycle_email";
+  else if (source === "rocket_developer_outreach" || sellerCampaign === "seller_claim_a" || sellerCampaign === "seller_valuation_b" || sellerCampaign === "seller_draft_reminder" || sellerCampaign === "domain_verification_reminder") sellerSource = "developer_outreach";
   else if (source === "x" || source === "twitter" || /(^|\.)(x|twitter)\.com$/.test(host)) sellerSource = "x";
   else if (source === "linkedin" || /(^|\.)linkedin\.com$/.test(host)) sellerSource = "linkedin";
   else if (source === "reddit" || /(^|\.)reddit\.com$/.test(host)) sellerSource = "reddit";
@@ -62,6 +64,7 @@ export function sellerAttribution(): SellerAttribution | null {
   try {
     const current = classifySellerVisit(new URL(window.location.href), document.referrer);
     if (current.campaign === "seller_draft_reminder" || current.campaign === "domain_verification_reminder"
+      || current.campaign === "founder_valuation_no_listing"
       || current.campaign === "valuation_card") {
       const previous = JSON.parse(sessionStorage.getItem(KEY) || "null");
       sessionStorage.setItem(KEY, JSON.stringify({ ...current,

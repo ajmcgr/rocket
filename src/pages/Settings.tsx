@@ -11,6 +11,7 @@ import WeekOneEmailPreference from "@/components/WeekOneEmailPreference";
 import WeeklyEmailPreference from "@/components/WeeklyEmailPreference";
 import InboxEmailPreference from "@/components/InboxEmailPreference";
 import SellerReminderPreference from "@/components/SellerReminderPreference";
+import FounderLifecycleEmailPreference from "@/components/FounderLifecycleEmailPreference";
 
 const supabase = _sb as any;
 
@@ -75,6 +76,7 @@ export const NotificationsSettings = () => {
       <AppActivityEmailPreference />
       <WeekOneEmailPreference />
       <SellerReminderPreference />
+      <FounderLifecycleEmailPreference />
     </section>
   );
 };
