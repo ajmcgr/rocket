@@ -29,6 +29,26 @@ describe("seller reminder email", () => {
     expect(content.bodyHtml).not.toMatch(/sell|sale|listing/i);
   });
 
+  it.each([
+    ["no_claimed_app", "/submit", "Submit my app"],
+    ["unverified_domain", `/apps/add?app=${appId}`, "Verify my app"],
+    ["no_revenue", `/my-apps/${appId}/revenue`, "Connect revenue"],
+    ["no_traffic", `/my-apps/${appId}/analytics`, "Connect analytics"],
+    ["valuation_no_listing", "/sell", "Start my sale listing"],
+  ] as const)("links %s to the next action with a separate unsubscribe", (kind, path, label) => {
+    const content = sellerReminderContent({ ...job, kind, app_id: appId, app_name: "My <App>" });
+    expect(content.ctaUrl).toContain(path);
+    expect(content.ctaUrl).toContain(`utm_campaign=founder_${kind}`);
+    expect(content.ctaLabel).toBe(label);
+    expect(content.unsubscribeUrl).toContain("kind=lifecycle");
+    expect(content.bodyHtml).not.toContain("<App>");
+    expect(content.text).not.toMatch(/revenue amount|valuation amount|\$\d+/i);
+  });
+
+  it("requires an app for app-specific journeys", () => {
+    expect(() => sellerReminderContent({ ...job, kind: "no_revenue", app_id: null })).toThrow();
+  });
+
   it("does not send when the queue lease is cancelled or unauthorized", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: null, error: null });
     const fetchMock = vi.fn();

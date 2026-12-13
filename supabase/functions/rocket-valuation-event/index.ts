@@ -12,9 +12,9 @@ const allowed = new Set(["valuation_page_viewed","valuation_started","valuation_
   "valuation_shared","valuation_listing_started","valuation_listing_completed","valuation_card_generated",
   "valuation_listing_published","valuation_share_cta_clicked","valuation_card_downloaded","valuation_link_copied"]);
 const sources = new Set(["direct","organic_search","x","linkedin","developer_outreach",
-  "backlink_campaign","distribution_partner","reddit","other_referral"]);
+  "backlink_campaign","distribution_partner","reddit","other_referral","lifecycle_email"]);
 const campaigns = new Set(["none","seller_claim_a","seller_valuation_b","valuation_card",
-  "seller_draft_reminder","domain_verification_reminder"]);
+  "seller_draft_reminder","domain_verification_reminder","founder_valuation_no_listing"]);
 const uuid = (value: unknown) => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const reply = (status: number) => new Response(null, { status, headers: { ...cors, "Cache-Control": "no-store" } });
 

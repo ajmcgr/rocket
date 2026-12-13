@@ -75,7 +75,7 @@ const statEmojis: Record<string, string> = {
   valuation_listing_published: "🤝", completed_to_listing_started: "➡️",
   organic_search: "🌱", x: "𝕏", linkedin: "🔗", developer_outreach: "✉️",
   backlink_campaign: "🔗", distribution_partner: "🤝", reddit: "👽",
-  other_referral: "🧭", direct: "🎯", unattributed: "❔",
+  other_referral: "🧭", lifecycle_email: "✉️", direct: "🎯", unattributed: "❔",
   seller_claim_a: "🅰️", seller_valuation_b: "🅱️", valuation_card: "🖼️",
 };
 const acquisitionEmojis: Record<string, string> = { direct: "🎯", organic: "🌱", referral: "🔗", social: "💬" };
@@ -133,6 +133,7 @@ export default function Admin() {
   const [valuationFunnel, setValuationFunnel] = useState<Row | null>(null);
   const [dealReport, setDealReport] = useState<DealReport | null>(null);
   const [sellerEmail, setSellerEmail] = useState<Row | null>(null);
+  const [founderEmail, setFounderEmail] = useState<Row | null>(null);
   const [today, setToday] = useState<Row[]>([]);
   const [internalTests, setInternalTests] = useState<Row[]>([]);
   const [error, setError] = useState("");
@@ -140,8 +141,8 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
   const [claimFeedback, setClaimFeedback] = useState<{ target: string; message: string; error: boolean } | null>(null);
   const refresh = useCallback(async () => {
-    setError(""); setData(null); setInvestor(null); setJourneys(null); setAcquisitionMetrics(null); setValuationFunnel(null); setDealReport(null); setSellerEmail(null); setToday([]); setInternalTests([]);
-    const [result, batch, claims, tests, investorResult, journeyResult, acquisitionResult, valuationResult, dealResult, sellerEmailResult] = await Promise.all([
+    setError(""); setData(null); setInvestor(null); setJourneys(null); setAcquisitionMetrics(null); setValuationFunnel(null); setDealReport(null); setSellerEmail(null); setFounderEmail(null); setToday([]); setInternalTests([]);
+    const [result, batch, claims, tests, investorResult, journeyResult, acquisitionResult, valuationResult, dealResult, sellerEmailResult, founderEmailResult] = await Promise.all([
       adminRpc("rocket_admin_snapshot", { p_section: section === "developer-testing" ? "home" : section === "screenshots" ? "marketing" : section, p_period: period }),
       section === "outreach" ? adminRpc("rocket_admin_outreach_first_batch", {}) : Promise.resolve(null),
       section === "ops" ? adminRpc("rocket_admin_claims", { p_claim: claimId }) : Promise.resolve(null),
@@ -152,6 +153,7 @@ export default function Admin() {
       section === "home" || section === "metrics" ? adminRpc("rocket_admin_valuation_funnel", { p_period: period }) : Promise.resolve(null),
       section === "home" ? adminRpc("rocket_admin_deal_financial_report", {}) : Promise.resolve(null),
       section === "home" ? adminRpc("rocket_admin_seller_email_metrics", {}) : Promise.resolve(null),
+      section === "home" ? adminRpc("rocket_admin_founder_lifecycle_email_metrics", {}) : Promise.resolve(null),
     ]);
     if (result.error) { setError(result.error.message.includes("Admin access denied") ? "Access denied. This workspace is limited to Rocket’s confirmed admin account." : result.error.message); return; }
     if (batch?.error) { setError(batch.error.message); return; }
@@ -168,6 +170,7 @@ export default function Admin() {
     setValuationFunnel(valuationResult && !valuationResult.error ? obj(valuationResult.data) : null);
     setDealReport(dealResult && !dealResult.error ? dealResult.data as DealReport : null);
     setSellerEmail(sellerEmailResult && !sellerEmailResult.error ? obj(sellerEmailResult.data) : null);
+    setFounderEmail(founderEmailResult && !founderEmailResult.error ? obj(founderEmailResult.data) : null);
   }, [section, period, claimId]);
   useEffect(() => { refresh().catch((cause) => setError((cause as Error).message)); }, [refresh]);
   useEffect(() => {
@@ -308,6 +311,18 @@ export default function Admin() {
           listings_published: sellerEmail?.listings_published, unsubscribed: sellerEmail?.unsubscribed,
           bounced: sellerEmail?.bounced, complained: sellerEmail?.complained }} />
         <p className="mt-3 text-sm text-neutral-500">Downstream actions use existing campaign attribution and may be unavailable if a session loses its campaign. Opens are not used as a success metric.</p>
+      </Panel>}
+      {section === "home" && <Panel title="Founder progress emails">
+        <p className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">Rollout: {founderEmail ? String(founderEmail.mode) : "Reporting unavailable"}. These five campaigns require an explicit opt-in and remain disabled until approved.</p>
+        {founderEmail && <p className="mb-3 text-xs text-neutral-500">Campaigns: {Object.entries(obj(founderEmail.campaign_controls)).map(([kind, enabled]) => `${label(kind)} ${enabled ? "enabled" : "disabled"}`).join(" · ")}</p>}
+        <StatGrid data={{ opted_in: founderEmail?.opted_in, queued: founderEmail?.queued,
+          sent: founderEmail?.sent, delivered: founderEmail?.delivered, clicked: founderEmail?.clicked,
+          unsubscribed: founderEmail?.unsubscribed, bounced: founderEmail?.bounced,
+          complained: founderEmail?.complained }} />
+        {Object.entries(obj(founderEmail?.by_kind)).map(([kind, metrics]) =>
+          <div key={kind} className="mt-4"><h4 className="mb-2 text-sm font-semibold">{label(kind)}</h4>
+            <StatGrid data={obj(metrics)} /></div>)}
+        <p className="mt-3 text-sm text-neutral-500">Post-click actions occurred within 14 days after an email click. They are directional, not proof that the email caused the action. Missing click webhooks make attribution unavailable; opens are not used.</p>
       </Panel>}
       {journeys && <Panel title="Discovery journeys">
         <StatGrid data={{ visits: journeys.visits, tab_sessions: journeys.tab_sessions, total_searches: journeys.total_searches, search_sessions: journeys.search_sessions, search_result_clicks: journeys.search_result_clicks, zero_result_searches: journeys.zero_result_searches, searches_without_clicks: journeys.searches_without_clicks, search_to_profile: journeys.search_to_profile, search_to_outbound: journeys.search_to_outbound }} />
