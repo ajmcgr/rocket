@@ -89,6 +89,7 @@ describe("existing app ownership flow", () => {
     "emits claim_verified only after a verified server result (%s)",
     async (outcome) => {
       mocks.invoke
+        .mockResolvedValueOnce({ data: { status: "none" }, error: null })
         .mockResolvedValueOnce({ data: challenge, error: null })
         .mockResolvedValueOnce(
           outcome === "error"
@@ -99,9 +100,9 @@ describe("existing app ownership flow", () => {
             : { data: { outcome }, error: null },
         );
       mount();
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Verify domain (DNS)" }),
-      );
+      const claimButton = await screen.findByRole("button", { name: "Verify domain (DNS)" });
+      await waitFor(() => expect((claimButton as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(claimButton);
       await screen.findByText("Add this TXT record to your domain");
       expect(track).toHaveBeenCalledWith("claim_started", {
         app_id: appId,
@@ -130,6 +131,7 @@ describe("existing app ownership flow", () => {
       expect(
         mocks.invoke.mock.calls.map(([, options]) => options.body).filter(body => body.action !== "my_apps"),
       ).toEqual([
+        { action: "resume_verification", app_id: appId },
         {
           action: "claim",
           app_id: appId,
@@ -158,7 +160,7 @@ describe("existing app ownership flow", () => {
   });
 
   it("honors an owner conflict returned after viewing a stale unclaimed listing", async () => {
-    mocks.invoke.mockResolvedValue({
+    mocks.invoke.mockResolvedValueOnce({ data: { status: "none" }, error: null }).mockResolvedValue({
       data: {
         status: "review",
         reason:
@@ -167,9 +169,9 @@ describe("existing app ownership flow", () => {
       error: null,
     });
     mount();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Verify domain (DNS)" }),
-    );
+    const claimButton = await screen.findByRole("button", { name: "Verify domain (DNS)" });
+    await waitFor(() => expect((claimButton as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(claimButton);
     await screen.findByText(
       "This app has already been claimed. Ownership review is required.",
     );
@@ -177,6 +179,19 @@ describe("existing app ownership flow", () => {
       screen.queryByRole("button", { name: "Verify", exact: true }),
     ).toBeNull();
     expect(track).not.toHaveBeenCalledWith("claim_verified", expect.anything());
+  });
+
+  it("can verify an existing DNS challenge after returning to the page", async () => {
+    mocks.invoke
+      .mockResolvedValueOnce({ data: { ...challenge, value: undefined, token: undefined }, error: null })
+      .mockResolvedValueOnce({ data: { outcome: "verified" }, error: null });
+    mount();
+    await screen.findByText(/This challenge was started earlier/);
+    fireEvent.click(screen.getByRole("button", { name: "Verify", exact: true }));
+    await screen.findByText("Domain verified. This app is now in My Apps.");
+    expect(mocks.invoke).toHaveBeenCalledWith("rocket-apps", {
+      body: { action: "verify", challenge_id: "challenge", token: undefined },
+    });
   });
 
   it("sends signed-out claimants to login with the exact app destination", async () => {

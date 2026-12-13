@@ -15,6 +15,9 @@ const isSharedStoreUrl = (websiteUrl: string) => {
 };
 
 function friendlyError(message: string) {
+  if (/required DNS TXT record was not found/i.test(message)) return "The DNS record is not visible yet. Check the host and value, then try again after DNS updates.";
+  if (/verification file does not contain/i.test(message)) return "The verification file is missing or its value does not match. Check the file and try again.";
+  if (/challenge is invalid or expired/i.test(message)) return "This verification challenge expired. Start a new one below.";
   if (/^Only ordinary public HTTP\(S\) websites are supported/i.test(message)) return "Only ordinary public HTTP(S) websites are supported. Try a different URL.";
   if (/invalid|unsupported|url|hostname/i.test(message)) return "Enter a public app website, Launch, GitHub, or Hacker News URL and try again.";
   if (/timeout|fetch|unavailable|network/i.test(message)) return "We couldn't read that page right now. Check the URL and try again.";
@@ -48,6 +51,7 @@ export default function AddApp() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [resolvingApp, setResolvingApp] = useState(Boolean(appId));
+  const [resuming, setResuming] = useState(Boolean(appId));
 
   useEffect(() => { track("launch_started", { existing_app_link: Boolean(appId) }); }, [appId]);
 
@@ -69,6 +73,20 @@ export default function AddApp() {
       }).catch(() => setError("This app could not be loaded. Please try again."))
       .finally(() => setResolvingApp(false));
   }, [appId]);
+
+  useEffect(() => {
+    if (!appId || !app || app.id !== appId) return;
+    if (app.claim_state === "domain_verified") { setResuming(false); return; }
+    let active = true;
+    setResuming(true);
+    void call("resume_verification", { app_id: appId })
+      .then((result) => {
+        if (active && result.challenge_id) setChallenge(result);
+      })
+      .catch(() => { /* New claim controls remain available if status is unavailable. */ })
+      .finally(() => { if (active) setResuming(false); });
+    return () => { active = false; };
+  }, [appId, app?.id, app?.claim_state]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -111,7 +129,7 @@ export default function AddApp() {
     finally { setBusy(false); }
   };
   const verify = async () => {
-    if (!challenge?.challenge_id || !challenge.token) return;
+    if (!challenge?.challenge_id) return;
     setBusy(true); setError("");
     try {
       const result = await call("verify", { challenge_id: challenge.challenge_id, token: challenge.token });
@@ -165,11 +183,12 @@ export default function AddApp() {
           <textarea value={claimEvidence} onChange={(event) => setClaimEvidence(event.target.value)} maxLength={4000} rows={3} className="mt-2 w-full rounded-lg border p-3" placeholder="Describe your relationship to this app and link to public evidence. Do not include passwords, API keys or verification tokens." />
         </label>
         <div className="mt-4 flex flex-wrap gap-2">
-          {app.claim_state !== "domain_verified" && <>{!isSharedStoreUrl(app.website_url) && <><button disabled={busy} onClick={() => startClaim("dns_txt")} className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50">Verify domain (DNS)</button>
-          <button disabled={busy} onClick={() => startClaim("https_well_known")} className="rounded-lg border px-4 py-2 text-sm disabled:opacity-50">Use website file</button></>}
-          <button disabled={busy} onClick={() => startClaim("manual_review")} className="rounded-lg border px-4 py-2 text-sm disabled:opacity-50">Request manual review</button>
+          {app.claim_state !== "domain_verified" && <>{!isSharedStoreUrl(app.website_url) && <><button disabled={busy || resuming} onClick={() => startClaim("dns_txt")} className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50">Verify domain (DNS)</button>
+          <button disabled={busy || resuming} onClick={() => startClaim("https_well_known")} className="rounded-lg border px-4 py-2 text-sm disabled:opacity-50">Use website file</button></>}
+          <button disabled={busy || resuming} onClick={() => startClaim("manual_review")} className="rounded-lg border px-4 py-2 text-sm disabled:opacity-50">Request manual review</button>
           </>}
         </div>
+        {resuming && <p role="status" className="mt-2 text-sm text-neutral-500">Checking for an existing verification challenge…</p>}
       </div>
       {challenge?.status === "review" && <p className="mt-5 rounded-lg bg-amber-50 p-4 text-sm text-amber-800">{challenge.reason}</p>}
       {challenge?.status === "rejected" && <p role="status" className="mt-5 rounded-lg bg-amber-50 p-4 text-sm text-amber-800">{challenge.reason}</p>}
@@ -185,8 +204,10 @@ export default function AddApp() {
         </> : <>
           <p className="mt-3 text-neutral-600">URL:</p><code className="block break-all">{challenge.host}</code>
         </>}
-        <p className="mt-3 text-neutral-600">Value:</p><code className="block break-all">{challenge.value}</code>
-        <button onClick={() => navigator.clipboard.writeText(challenge.value || "")} className="mt-2 text-sky-700">Copy value</button>
+        {challenge.value ? <>
+          <p className="mt-3 text-neutral-600">Value:</p><code className="block break-all">{challenge.value}</code>
+          <button onClick={() => navigator.clipboard.writeText(challenge.value || "")} className="mt-2 text-sky-700">Copy value</button>
+        </> : <p className="mt-3 text-neutral-600">This challenge was started earlier. If you already added the verification record or file, check it now. To see a new value, start a new challenge above and replace the old one.</p>}
         <p className="mt-3 text-xs text-neutral-500">Expires {new Date(challenge.expires_at || "").toLocaleString()}.</p>
         <button disabled={busy} onClick={verify} className="mt-4 rounded-lg bg-brand hover:bg-brand-hover px-4 py-2 text-white disabled:opacity-50">{busy ? "Checking…" : "Verify"}</button>
       </div>}

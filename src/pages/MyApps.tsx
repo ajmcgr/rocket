@@ -97,8 +97,9 @@ export default function MyApps() {
           {items.map((item) => (
             <Link
               key={item.app_id}
-              to={item.status === "submitted" ? `/apps/add?app=${item.app_id}` : `/my-apps/${item.app_id}`}
-              aria-label={`${item.status === "submitted" ? "Verify ownership of" : "Manage"} ${item.app?.name || "app under review"}`}
+              to={item.status === "review" || (item.owned && item.owner_verification_level === "domain_verified")
+                ? `/my-apps/${item.app_id}` : `/apps/add?app=${item.app_id}`}
+              aria-label={`${item.owned && item.owner_verification_level === "domain_verified" ? "Manage" : "Continue verification for"} ${item.app?.name || "app under review"}`}
               className="group flex min-h-52 min-w-0 flex-col rounded-3xl border border-neutral-200 bg-white p-6 transition hover:border-[#469DDA] hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#469DDA]"
             >
               <AppLogo
@@ -114,15 +115,18 @@ export default function MyApps() {
                   {item.app?.website_url || "Private submission"}
                 </p>
                 <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-                  {!(item.owned && item.owner_verification_level === "domain_verified") && (
-                    <span className="text-neutral-600">{myAppStatus(item)}</span>
-                  )}
+                  <span className="text-neutral-600">{myAppStatus(item)}</span>
                   <ArrowRight
                     size={18}
                     className="ml-auto text-sky-700 transition group-hover:translate-x-1"
                     aria-hidden="true"
                   />
                 </div>
+                <p className="mt-2 text-sm font-semibold text-sky-800">
+                  {item.status === "review" ? "View ownership review"
+                    : item.owned && item.owner_verification_level === "domain_verified" ? "Review acquisition readiness"
+                    : item.owned ? "Next: Verify domain" : "Next: Claim and verify"}
+                </p>
               </div>
             </Link>
           ))}

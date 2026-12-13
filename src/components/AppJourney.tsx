@@ -213,10 +213,10 @@ export default function AppJourney({ item }: { item: MyApp }) {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-semibold">Prove this app is yours</p>
+              <p className="font-semibold">{item.owned ? "Finish domain verification" : "Prove this app is yours"}</p>
               <p className="mt-1 text-neutral-600">
-                Verify control of its website to build trust in the public
-                listing.
+                {item.owned ? "Your claim is recorded. Verify control of its website to unlock performance verification and acquisition offers."
+                  : "Verify control of its website to build trust in the public listing."}
               </p>
             </div>
             <Link
