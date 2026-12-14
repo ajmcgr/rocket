@@ -5,7 +5,7 @@ import { edgeFunctionErrorMessage } from "@/lib/edgeFunctionError";
 import { AnalyticsVisibilityControl } from "./AnalyticsVisibilityControl";
 import VerificationProgress from "./VerificationProgress";
 
-type Connection = { status: string; project_id: string | null; project_name: string | null;
+type Connection = { status: string; project_id: string | null; project_name: string | null; region: "us" | "eu" | null;
   verified_hostname: string | null; last_error: string | null; last_successful_sync: string | null };
 type Status = { connection: Connection | null; selected: boolean; active_provider: string | null;
   visibility: string; latest: { metric_date: string; metric_value: number } | null };
@@ -44,6 +44,8 @@ export function PostHogAnalytics({ appId }: { appId: string }) {
     finally { setBusy(false); }
   };
   const connected = status?.connection && status.connection.status !== "disconnected";
+  const authorizationFailed = status?.connection?.status === "error"
+    && /authoriz|token|reconnect/i.test(status.connection.last_error || "");
   const fresh = Boolean(status?.connection?.last_successful_sync
     && Date.now() - Date.parse(status.connection.last_successful_sync) < 72 * 60 * 60 * 1000);
   return <section className="mt-6 rounded-2xl border bg-white p-6 text-sm">
@@ -59,6 +61,12 @@ export function PostHogAnalytics({ appId }: { appId: string }) {
       {status.connection?.verified_hostname && <p className="mt-1 text-neutral-500">Verified host: {status.connection.verified_hostname}</p>}
       {status.connection?.last_successful_sync && <p className="mt-1 text-neutral-500">Last successful sync: {new Date(status.connection.last_successful_sync).toLocaleString()}{fresh ? "" : " · stale; sync again before sharing"}</p>}
       {status.connection?.last_error && <p className="mt-2 text-amber-700">{status.connection.last_error}</p>}
+      {authorizationFailed && <button disabled={busy} onClick={() => void run(async () => {
+        const result = await request("start", { region: status.connection?.region || region });
+        window.location.assign(result.authorization_url);
+      })} className="mt-3 rounded-xl bg-brand px-4 py-2 text-white disabled:opacity-50">
+        Reconnect PostHog
+      </button>}
       <VerificationProgress appId={appId} kind="analytics" provider="posthog" connected={Boolean(connected)}
         status={status.connection?.status} lastError={status.connection?.last_error}
         successfulSync={status.connection?.last_successful_sync} visibility={status.visibility}
@@ -97,7 +105,7 @@ export function PostHogAnalytics({ appId }: { appId: string }) {
             Verify project and sync</button>
         </div>}
       </div>}
-      {connected && status.connection?.project_id && <button disabled={busy}
+      {connected && status.connection?.project_id && !authorizationFailed && <button disabled={busy}
         onClick={() => void run(async () => {
           const result = await request("retry_sync"); await refresh();
           setNotice(result.sync.complete ? "Completed-day pageviews synced." : "Waiting for a complete UTC day with pageviews.");

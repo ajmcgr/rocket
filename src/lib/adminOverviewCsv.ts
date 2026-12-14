@@ -20,6 +20,7 @@ export function adminOverviewCsv(
   period: string,
   loadedAt: string,
   exportedAt: string,
+  commercial?: Record<string, unknown> | null,
 ) {
   const rows: (string | number)[][] = [[
     "section", "metric", "value", "availability", "scope", "selected_period",
@@ -40,12 +41,39 @@ export function adminOverviewCsv(
       ]);
     }
   }
+  if (commercial) {
+    const windows = commercial.windows;
+    if (windows && typeof windows === "object" && !Array.isArray(windows)) {
+      for (const [windowName, pair] of Object.entries(windows)) {
+        if (!pair || typeof pair !== "object" || Array.isArray(pair)) continue;
+        for (const phase of ["current", "previous"] as const) {
+          const metrics = (pair as Record<string, unknown>)[phase];
+          if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) continue;
+          for (const [metric, value] of Object.entries(metrics)) {
+            const tracked = typeof value === "number" && Number.isFinite(value);
+            rows.push(["Commercial", metric, tracked ? value : "", tracked ? "tracked" : "not_tracked",
+              `${windowName} ${phase} rolling UTC window`, windowName, "UTC", loadedAt, exportedAt]);
+          }
+        }
+      }
+    }
+    const stock = ["current_claimed_apps", "current_claiming_founders", "current_active_sale_listings",
+      "current_activated_developers", "current_pro_members", "mrr_cents",
+      "sale_listing_cta_clicks", "checkout_conversion_rate"];
+    for (const metric of stock) {
+      const value = commercial[metric];
+      const tracked = typeof value === "number" && Number.isFinite(value);
+      rows.push(["Commercial", metric, tracked ? value : "", tracked ? "tracked" : "not_tracked",
+        "Current stock or unavailable historical metric", "all", "UTC", loadedAt, exportedAt]);
+    }
+  }
   return "\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }
 
-export function downloadAdminOverviewCsv(snapshot: Record<string, unknown>, period: string, loadedAt: string) {
+export function downloadAdminOverviewCsv(snapshot: Record<string, unknown>, period: string, loadedAt: string,
+  commercial?: Record<string, unknown> | null) {
   const exportedAt = new Date().toISOString();
-  const csv = adminOverviewCsv(snapshot, period, loadedAt, exportedAt);
+  const csv = adminOverviewCsv(snapshot, period, loadedAt, exportedAt, commercial);
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
