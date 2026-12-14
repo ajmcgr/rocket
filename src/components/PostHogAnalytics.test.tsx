@@ -10,6 +10,17 @@ beforeEach(() => invoke.mockReset());
 afterEach(cleanup);
 
 describe("PostHog owner controls", () => {
+  it("offers direct reauthorization after a token failure instead of retrying the invalid token", async () => {
+    invoke.mockResolvedValue({ data: {
+      connection: { status: "error", project_id: "76403", project_name: "Example", region: "eu",
+        verified_hostname: "example.com", last_error: "PostHog authorization failed; reconnect",
+        last_successful_sync: null },
+      selected: false, active_provider: null, visibility: "private", latest: null,
+    }, error: null });
+    render(<PostHogAnalytics appId="app-3" />);
+    expect(await screen.findByRole("button", { name: "Reconnect PostHog" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
+  });
   it("keeps stale metrics private while allowing the owner to revoke prior visibility", async () => {
     invoke.mockResolvedValue({ data: {
       connection: { status: "active", project_id: "76403", project_name: "Launch",

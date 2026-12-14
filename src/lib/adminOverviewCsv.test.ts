@@ -40,3 +40,16 @@ it('exports growth counts as selected-period outcomes and events',()=>{
   expect(csv).toContain('"Developer growth loop","activated_developers","2","tracked","Selected period"');
   expect(csv).toContain('"share_actions","4","tracked"');
 });
+
+it("exports commercial comparisons while preserving unavailable versus zero", () => {
+  const csv = adminOverviewCsv({}, "all", loadedAt, exportedAt, {
+    windows: { "7d": { current: { platform_revenue_cents: null, offers_submitted: 0 },
+      previous: { platform_revenue_cents: null, offers_submitted: 2 } } },
+    current_claiming_founders: 95, mrr_cents: null,
+  });
+  expect(csv).toContain('"Commercial","platform_revenue_cents","","not_tracked","7d current rolling UTC window"');
+  expect(csv).toContain('"Commercial","offers_submitted","0","tracked","7d current rolling UTC window"');
+  expect(csv).toContain('"Commercial","offers_submitted","2","tracked","7d previous rolling UTC window"');
+  expect(csv).toContain('"Commercial","current_claiming_founders","95","tracked"');
+  expect(csv).toContain('"Commercial","mrr_cents","","not_tracked"');
+});

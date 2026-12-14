@@ -309,12 +309,12 @@ describe("admin Supabase client binding", () => {
     const button = await screen.findByRole("button", { name: "Export CSV" });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(button);
-    expect(mocks.exportCsv).toHaveBeenLastCalledWith(mocks.snapshot, "all", expect.any(String));
+    expect(mocks.exportCsv).toHaveBeenLastCalledWith(mocks.snapshot, "all", expect.any(String), null);
     mocks.snapshot = { period: "7d", discovery: { saves: 4 } };
     fireEvent.change(screen.getByRole("combobox", { name: "Period" }), { target: { value: "7d" } });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(button);
-    expect(mocks.exportCsv).toHaveBeenLastCalledWith(mocks.snapshot, "7d", expect.any(String));
+    expect(mocks.exportCsv).toHaveBeenLastCalledWith(mocks.snapshot, "7d", expect.any(String), null);
   });
   it("does not allow export when admin access is denied", async () => {
     mocks.denied = true;

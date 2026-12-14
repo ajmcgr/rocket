@@ -8,6 +8,7 @@ import AdminDeveloperTesting from "@/components/AdminDeveloperTesting";
 import AdminMarketplaceOps, { PickCollection } from "@/components/AdminMarketplaceOps";
 import AdminSponsorships from "@/components/AdminSponsorships";
 import AdminInvestorMetrics from "@/components/AdminInvestorMetrics";
+import AdminCommercialMetrics from "@/components/AdminCommercialMetrics";
 import AdminNewsletter from "@/components/AdminNewsletter";
 import AdminRocket100 from "@/components/AdminRocket100";
 import AdminAppScreenshots from "@/components/AdminAppScreenshots";
@@ -29,7 +30,7 @@ const sections: Array<{ id: Section; label: string }> = [
 const adminRpc = supabase.rpc.bind(supabase) as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
 const rows = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : [];
 const obj = (value: unknown): Row => value && typeof value === "object" && !Array.isArray(value) ? value as Row : {};
-const statLabels: Record<string, string> = { indexed: "Indexed Apps", members: "Total Members", profile_views: "App Page Views", claims: "App Claims", submissions: "App Submissions",
+const statLabels: Record<string, string> = { indexed: "Indexed Apps", members: "Total Members", developer_members: "Paid Developer Members", revenue_verified: "Revenue Connections Active", traffic_verified: "Traffic Connections Active", profile_views: "App Page Views", claims: "App Claims", submissions: "App Submissions",
   valuation_page_viewed: "Sell Page Viewed · Sessions", valuation_started: "Valuation Started · Sessions",
   valuation_completed: "Valuation Completed · Sessions", valuation_listing_started: "Listing Form Focused · Sessions",
   valuation_listing_completed: "Listing Form Completed · Sessions", completed_to_listing_started: "Valuation → Listing · Sessions",
@@ -128,6 +129,7 @@ export default function Admin() {
   const [data, setData] = useState<Row | null>(null);
   const [snapshotLoadedAt, setSnapshotLoadedAt] = useState("");
   const [investor, setInvestor] = useState<Row | null>(null);
+  const [commercial, setCommercial] = useState<Row | null>(null);
   const [journeys, setJourneys] = useState<Row | null>(null);
   const [acquisitionMetrics, setAcquisitionMetrics] = useState<Row | null>(null);
   const [valuationFunnel, setValuationFunnel] = useState<Row | null>(null);
@@ -141,13 +143,14 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
   const [claimFeedback, setClaimFeedback] = useState<{ target: string; message: string; error: boolean } | null>(null);
   const refresh = useCallback(async () => {
-    setError(""); setData(null); setInvestor(null); setJourneys(null); setAcquisitionMetrics(null); setValuationFunnel(null); setDealReport(null); setSellerEmail(null); setFounderEmail(null); setToday([]); setInternalTests([]);
-    const [result, batch, claims, tests, investorResult, journeyResult, acquisitionResult, valuationResult, dealResult, sellerEmailResult, founderEmailResult] = await Promise.all([
+    setError(""); setData(null); setInvestor(null); setCommercial(null); setJourneys(null); setAcquisitionMetrics(null); setValuationFunnel(null); setDealReport(null); setSellerEmail(null); setFounderEmail(null); setToday([]); setInternalTests([]);
+    const [result, batch, claims, tests, investorResult, commercialResult, journeyResult, acquisitionResult, valuationResult, dealResult, sellerEmailResult, founderEmailResult] = await Promise.all([
       adminRpc("rocket_admin_snapshot", { p_section: section === "developer-testing" ? "home" : section === "screenshots" ? "marketing" : section, p_period: period }),
       section === "outreach" ? adminRpc("rocket_admin_outreach_first_batch", {}) : Promise.resolve(null),
       section === "ops" ? adminRpc("rocket_admin_claims", { p_claim: claimId }) : Promise.resolve(null),
       section === "outreach" ? adminRpc("rocket_admin_outreach_test_candidates", {}) : Promise.resolve(null),
       section === "metrics" ? adminRpc("rocket_admin_investor_metrics", {}) : Promise.resolve(null),
+      section === "home" || section === "metrics" ? adminRpc("rocket_admin_commercial_metrics", {}) : Promise.resolve(null),
       section === "home" || section === "metrics" ? adminRpc("rocket_admin_discovery_journeys", { p_period: period }) : Promise.resolve(null),
       section === "home" ? adminRpc("rocket_admin_acquisition_metrics", {}) : Promise.resolve(null),
       section === "home" || section === "metrics" ? adminRpc("rocket_admin_valuation_funnel", { p_period: period }) : Promise.resolve(null),
@@ -165,6 +168,7 @@ export default function Admin() {
     setData({ ...obj(result.data), ...(claims ? { claims: claims.data } : {}) });
     setSnapshotLoadedAt(new Date().toISOString());
     setInvestor(investorResult ? obj(investorResult.data) : null);
+    setCommercial(commercialResult && !commercialResult.error && commercialResult.data ? obj(commercialResult.data) : null);
     setJourneys(journeyResult && !journeyResult.error ? obj(journeyResult.data) : null);
     setAcquisitionMetrics(acquisitionResult && !acquisitionResult.error ? obj(acquisitionResult.data) : null);
     setValuationFunnel(valuationResult && !valuationResult.error ? obj(valuationResult.data) : null);
@@ -249,7 +253,7 @@ export default function Admin() {
   return <main className="rocket-admin">
     <header className="rocket-admin-heading"><div><p className="rocket-admin-eyebrow">Rocket operating system</p><h1>{section === "home" ? "Admin overview" : label(section)}</h1><p>Production data, explicit decisions, and auditable changes.</p></div>
       {(section === "home" || section === "metrics") && <div className="rocket-admin-heading-actions"><label>Period <select value={period} onChange={(event) => setPeriod(event.target.value as Period)}><option value="today">Today</option><option value="7d">7 days</option><option value="30d">30 days</option><option value="all">All time</option></select></label>
-        {section === "home" && <button type="button" disabled={!data || !!error || data.period !== period || !snapshotLoadedAt} onClick={() => data && downloadAdminOverviewCsv(data, period, snapshotLoadedAt)}>Export CSV</button>}
+        {section === "home" && <button type="button" disabled={!data || !!error || data.period !== period || !snapshotLoadedAt} onClick={() => data && downloadAdminOverviewCsv(data, period, snapshotLoadedAt, commercial)}>Export CSV</button>}
       </div>}
     </header>
     <nav className="rocket-admin-tabs" aria-label="Admin sections">{sections.map((item) => <Link key={item.id} to={item.id === "home" ? "/admin" : `/admin/${item.id}`} className={section === item.id ? "active" : ""}>{item.label}</Link>)}</nav>
@@ -261,7 +265,8 @@ export default function Admin() {
     {!data && !error && <div className="rocket-admin-loading" role="status" aria-label="Loading admin data"><div /><div /><div /><div /></div>}
     {data && (section === "home" || section === "metrics") && <>
       {section === "metrics" && <AdminInvestorMetrics data={investor} />}
-      <Panel title="Catalogue"><StatGrid data={obj(data.catalogue)} /></Panel>
+      {section === "metrics" && <AdminCommercialMetrics data={commercial} />}
+      <Panel title="Catalogue"><StatGrid data={obj(data.catalogue)} /><p className="mt-3 text-sm text-neutral-500">Active provider connections are current states, not proof of a recent successful sync. See Commercial metrics for connections synced in each window.</p></Panel>
       <Panel title="People"><StatGrid data={obj(data.users)} /></Panel>
       <Panel title="Discovery"><StatGrid data={obj(data.discovery)} /></Panel>
       <Panel title="Sell My App funnel">

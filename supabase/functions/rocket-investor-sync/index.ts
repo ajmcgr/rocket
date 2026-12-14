@@ -141,6 +141,9 @@ async function sponsorReceipts(): Promise<number> {
     .eq("stripe_livemode", true).eq("stripe_payment_status", "paid"));
   let recorded = 0;
   for (const sponsor of sponsors || []) {
+    // A fully discounted placement is fulfilled as "paid" by the advertising
+    // flow, but has no Stripe charge or platform revenue to reconcile.
+    if (sponsor.paid_amount_cents === 0) continue;
     if (!sponsor.stripe_payment_intent_id || !sponsor.paid_at) throw new Error("Paid sponsorship missing Stripe identity");
     const { intent, charge, balance } = await settledCharge(sponsor.stripe_payment_intent_id);
     if (intent.amount_received !== sponsor.paid_amount_cents || intent.currency !== sponsor.currency) throw new Error("Sponsorship amount mismatch");
