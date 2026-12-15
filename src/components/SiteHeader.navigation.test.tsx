@@ -41,6 +41,24 @@ describe("Sidebar destinations", () => {
     expect((await screen.findByRole("menuitem", { name: "Inbox" })).getAttribute("href")).toBe("/inbox");
   });
 
+  it("shows Sell and Advertise links in the header pointing at their pages", async () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    vi.stubGlobal("localStorage", { getItem: vi.fn(() => null), setItem: vi.fn() });
+    auth.user = null;
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <SiteHeader />
+      </MemoryRouter>,
+    );
+    const banner = await screen.findByRole("banner");
+    expect(
+      within(banner).getByRole("link", { name: "Sell" }).getAttribute("href"),
+    ).toBe("/sell");
+    expect(
+      within(banner).getByRole("link", { name: "Advertise" }).getAttribute("href"),
+    ).toBe("/advertise");
+  });
+
   it("hides Inbox from the signed-out header", async () => {
     vi.stubGlobal("scrollTo", vi.fn());
     vi.stubGlobal("localStorage", { getItem: vi.fn(() => null), setItem: vi.fn() });

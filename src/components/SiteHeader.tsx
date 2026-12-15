@@ -122,6 +122,11 @@ const sections: { heading: string; items: NavItem[] }[] = [
     items: createNavigationItems,
   },
 ];
+const headerPromoLinks = [
+  { label: "Sell", to: "/sell" },
+  { label: "Advertise", to: "/advertise" },
+];
+
 type SiteHeaderProps = {
   headerLeft?: ReactNode;
   headerCenter?: ReactNode;
@@ -422,6 +427,21 @@ export default function SiteHeader({
             </form>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap xl:col-start-3 xl:ml-0 xl:justify-self-end">
+            <nav
+              aria-label="Sell and advertise"
+              className="hidden items-center gap-1 lg:flex"
+            >
+              {headerPromoLinks.map(({ label, to }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  aria-current={pathname === to ? "page" : undefined}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${pathname === to ? "text-[#167ac6]" : "text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950"}`}
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
             {headerActions}
             <LanguageSelector />
             <ThemeToggle />
