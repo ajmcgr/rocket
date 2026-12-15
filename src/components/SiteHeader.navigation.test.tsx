@@ -41,7 +41,7 @@ describe("Sidebar destinations", () => {
     expect((await screen.findByRole("menuitem", { name: "Inbox" })).getAttribute("href")).toBe("/inbox");
   });
 
-  it("shows Sell and Advertise links in the header pointing at their pages", async () => {
+  it("shows Buy, Sell and Advertise links in the header pointing at their pages", async () => {
     vi.stubGlobal("scrollTo", vi.fn());
     vi.stubGlobal("localStorage", { getItem: vi.fn(() => null), setItem: vi.fn() });
     auth.user = null;
@@ -51,12 +51,18 @@ describe("Sidebar destinations", () => {
       </MemoryRouter>,
     );
     const banner = await screen.findByRole("banner");
+    const buy = within(banner).getByRole("link", { name: "Buy" });
+    const sell = within(banner).getByRole("link", { name: "Sell" });
+    expect(buy.getAttribute("href")).toBe("/marketplace");
     expect(
-      within(banner).getByRole("link", { name: "Sell" }).getAttribute("href"),
+      sell.getAttribute("href"),
     ).toBe("/sell");
     expect(
       within(banner).getByRole("link", { name: "Advertise" }).getAttribute("href"),
     ).toBe("/advertise");
+    expect(
+      buy.compareDocumentPosition(sell) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("hides Inbox from the signed-out header", async () => {
