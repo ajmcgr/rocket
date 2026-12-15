@@ -65,6 +65,81 @@ describe("Sidebar destinations", () => {
     ).toBeTruthy();
   });
 
+  it("opens a mobile menu with Buy, Sell and Advertise links", async () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    vi.stubGlobal("localStorage", { getItem: vi.fn(() => null), setItem: vi.fn() });
+    auth.user = null;
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <SiteHeader />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("banner");
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const dialog = await screen.findByRole("dialog");
+    const promo = within(dialog).getByRole("navigation", {
+      name: "Mobile buy sell advertise",
+    });
+    expect(
+      within(promo).getByRole("link", { name: "Buy" }).getAttribute("href"),
+    ).toBe("/marketplace");
+    expect(
+      within(promo).getByRole("link", { name: "Sell" }).getAttribute("href"),
+    ).toBe("/sell");
+    expect(
+      within(promo).getByRole("link", { name: "Advertise" }).getAttribute("href"),
+    ).toBe("/advertise");
+    const discover = within(dialog).getByRole("navigation", {
+      name: "Mobile Discover",
+    });
+    expect(
+      within(discover).getByRole("link", { name: "Rankings" }).getAttribute("href"),
+    ).toBe("/discover?view=rankings");
+  });
+
+  it("opens a mobile menu with the signed-in account links", async () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    vi.stubGlobal("localStorage", { getItem: vi.fn(() => null), setItem: vi.fn() });
+    auth.user = { email: "owner@example.com" };
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <SiteHeader />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("banner");
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("link", { name: "My Profile" }).getAttribute("href"),
+    ).toBe("/settings/profile");
+    expect(
+      within(dialog).getByRole("link", { name: "Inbox" }).getAttribute("href"),
+    ).toBe("/inbox");
+    expect(
+      within(dialog).getByRole("link", { name: "Settings" }).getAttribute("href"),
+    ).toBe("/settings");
+    expect(
+      within(dialog)
+        .getByRole("link", { name: "Billing & credits" })
+        .getAttribute("href"),
+    ).toBe("/settings/billing");
+    expect(
+      within(
+        within(dialog).getByRole("navigation", { name: "Mobile grow" }),
+      )
+        .getByRole("link", { name: "Launch" })
+        .getAttribute("href"),
+    ).toBe("https://trylaunch.ai");
+    expect(
+      within(
+        within(dialog).getByRole("navigation", { name: "Mobile community" }),
+      )
+        .getByRole("link", { name: "Discord" })
+        .getAttribute("href"),
+    ).toBe("https://discord.gg/aSkXPHhTjJ");
+    expect(within(dialog).getByRole("button", { name: "Sign out" })).toBeTruthy();
+  });
+
   it("hides Inbox from the signed-out header", async () => {
     vi.stubGlobal("scrollTo", vi.fn());
     vi.stubGlobal("localStorage", { getItem: vi.fn(() => null), setItem: vi.fn() });

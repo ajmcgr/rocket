@@ -30,7 +30,12 @@ import {
   Share2,
   Tag,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import {
+  isMarketplaceSidebarItemActive,
+  type NavItem,
+} from "@/lib/marketplaceNavigation";
+
+export { isMarketplaceSidebarItemActive };
 import GrowthAttribution from "./GrowthAttribution";
 import Logo from "./Logo";
 import sidebarIconWhite from "@/assets/rocket-sidebar-icon-white.png.asset.json";
@@ -51,6 +56,7 @@ import NotificationsBell from "./NotificationsBell";
 import HeaderShareBoundary from "./HeaderShareBoundary";
 const ShareExportModal = lazy(() => import("./ShareExportModal"));
 import LanguageSelector from "./LanguageSelector";
+import MobileHeaderMenu from "./MobileHeaderMenu";
 import { recordDiscoverySearch } from "@/lib/discoveryTracking";
 import { createNavigationItems } from "@/lib/createNavigation";
 import { supabase } from "@/integrations/supabase/client";
@@ -62,29 +68,6 @@ const siteShareUrl = () => {
   return url.toString();
 };
 
-type NavItem = { label: string; to: string; icon: LucideIcon; match?: string };
-export const isMarketplaceSidebarItemActive = (
-  label: string,
-  to: string,
-  pathname: string,
-  search: string,
-) => {
-  if (label === "Advertise" || label === "Buy with Rocket" || label === "Rocket ID" || label === "Sell my app")
-    return pathname === to;
-  return (
-    pathname + search === to ||
-    (to === "/discover" && pathname === "/discover" && !search) ||
-    (to === "/saved-apps" && pathname === "/saved-apps") ||
-    (to === "/collections" && pathname.startsWith("/collections/")) ||
-    (to === "/my-collections" &&
-      (pathname.startsWith("/my-collections/") ||
-        pathname === "/saved-apps")) ||
-    (to === "/submit" && pathname === "/submit") ||
-    (to === "/create" && pathname === "/create") ||
-    (to === "/docs" && pathname.startsWith("/docs/")) ||
-    (label === "Developer" && pathname.startsWith("/developer"))
-  );
-};
 const sections: { heading: string; items: NavItem[] }[] = [
   {
     heading: "Discover",
@@ -127,6 +110,15 @@ const headerPromoLinks = [
   { label: "Sell", to: "/sell" },
   { label: "Advertise", to: "/advertise" },
 ];
+const growLinks = [
+  { label: "Launch", href: "https://trylaunch.ai", icon: Send },
+  { label: "Post", href: "https://trypost.ai", icon: Clock3 },
+  { label: "Media", href: "https://trymedia.ai", icon: Star },
+];
+const communityLink = {
+  label: "Discord",
+  href: "https://discord.gg/aSkXPHhTjJ",
+};
 
 type SiteHeaderProps = {
   headerLeft?: ReactNode;
@@ -315,51 +307,39 @@ export default function SiteHeader({
                 <div className="space-y-0.5">{section.items.map(navItem)}</div>
               </div>
             ))}
-            {user && <div>
-              {sidebarCompact ? (
-                <div
-                  className="mx-2 mb-2 border-t border-neutral-200"
-                  aria-hidden="true"
-                />
-              ) : (
-                <p className="mb-1 px-3 text-[11px] font-semibold text-neutral-500">
-                  Grow
-                </p>
-              )}
-              <a
-                href="https://trylaunch.ai"
-                target="_blank"
-                rel="noopener noreferrer"
-                title={sidebarCompact ? "Launch" : undefined}
-                aria-label={
-                  sidebarCompact ? "Launch (opens in a new tab)" : undefined
-                }
-                className={`flex min-h-9 items-center gap-3 rounded-lg text-[13px] font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 ${sidebarCompact ? "justify-center px-0" : "px-3"}`}
-              >
-                <Send
-                  className="h-[18px] w-[18px] shrink-0"
-                  aria-hidden="true"
-                />
-                {!sidebarCompact && <span>Launch</span>}
-              </a>
-              {[
-                { label: "Post", href: "https://trypost.ai", icon: Clock3 },
-                { label: "Media", href: "https://trymedia.ai", icon: Star },
-              ].map(({ label, href, icon: Icon }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={sidebarCompact ? label : undefined}
-                  aria-label={sidebarCompact ? `${label} (opens in a new tab)` : undefined}
-                  className={`flex min-h-9 items-center gap-3 rounded-lg text-[13px] font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 ${sidebarCompact ? "justify-center px-0" : "px-3"}`}
-                >
-                  <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                  {!sidebarCompact && <span>{label}</span>}
-                </a>
-              ))}
-            </div>}
+            {user && (
+              <div>
+                {sidebarCompact ? (
+                  <div
+                    className="mx-2 mb-2 border-t border-neutral-200"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <p className="mb-1 px-3 text-[11px] font-semibold text-neutral-500">
+                    Grow
+                  </p>
+                )}
+                {growLinks.map(({ label, href, icon: Icon }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={sidebarCompact ? label : undefined}
+                    aria-label={
+                      sidebarCompact ? `${label} (opens in a new tab)` : undefined
+                    }
+                    className={`flex min-h-9 items-center gap-3 rounded-lg text-[13px] font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 ${sidebarCompact ? "justify-center px-0" : "px-3"}`}
+                  >
+                    <Icon
+                      className="h-[18px] w-[18px] shrink-0"
+                      aria-hidden="true"
+                    />
+                    {!sidebarCompact && <span>{label}</span>}
+                  </a>
+                ))}
+              </div>
+            )}
             <div>
               {sidebarCompact ? (
                 <div
@@ -372,10 +352,10 @@ export default function SiteHeader({
                 </p>
               )}
               <a
-                href="https://discord.gg/aSkXPHhTjJ"
+                href={communityLink.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                title={sidebarCompact ? "Discord" : undefined}
+                title={sidebarCompact ? communityLink.label : undefined}
                 aria-label={
                   sidebarCompact ? "Discord (opens in a new tab)" : undefined
                 }
@@ -537,6 +517,12 @@ export default function SiteHeader({
                 </Link>
               </>
             )}
+            <MobileHeaderMenu
+              unreadMessages={unreadMessages}
+              sections={sidebarSections}
+              growLinks={growLinks}
+              communityLink={communityLink}
+            />
           </div>
         </div>
       </header>
