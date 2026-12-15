@@ -107,6 +107,7 @@ export default function MobileHeaderMenu({
       </SheetTrigger>
       <SheetContent
         side="right"
+        hideClose
         className="w-[86%] max-w-sm overflow-y-auto border-[#e8edf2] bg-white p-0"
       >
         <SheetHeader className="border-b border-[#e8edf2] px-5 py-4 text-left">
