@@ -11,15 +11,6 @@ type AppResult = {
   claim_state: string;
   source_count: number;
 };
-type DeletePreview = Pick<
-  AppResult,
-  "id" | "name" | "slug" | "is_public" | "source_count"
-> & {
-  can_delete: boolean;
-  blocked_by: string[];
-  submission_job_count: number;
-  submission_detail_count: number;
-};
 const adminRpc = supabase.rpc.bind(supabase) as unknown as (
   name: string,
   args: Record<string, unknown>,
@@ -33,9 +24,6 @@ export default function AdminAppDeletion({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<AppResult[]>([]);
   const [searched, setSearched] = useState(false);
-  const [preview, setPreview] = useState<DeletePreview | null>(null);
-  const [confirmation, setConfirmation] = useState("");
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,7 +32,6 @@ export default function AdminAppDeletion({
     if (query.trim().length < 2) return;
     setBusy(true);
     setError("");
-    setPreview(null);
     setSearched(false);
     try {
       const result = await adminRpc("rocket_admin_find_apps", {
@@ -62,46 +49,18 @@ export default function AdminAppDeletion({
     }
   };
 
-  const reviewDeletion = async (id: string) => {
-    setBusy(true);
-    setError("");
-    setPreview(null);
-    setConfirmation("");
-    setReason("");
-    try {
-      const result = await adminRpc("rocket_admin_delete_app", {
-        p_app_id: id,
-      });
-      if (result.error) throw new Error(result.error.message);
-      setPreview(result.data as DeletePreview);
-    } catch (cause) {
-      setError((cause as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const deleteApp = async (event: FormEvent) => {
-    event.preventDefault();
-    if (
-      !preview?.can_delete ||
-      confirmation !== preview.name ||
-      reason.trim().length < 10
-    )
-      return;
+  const deleteApp = async (app: AppResult) => {
     setBusy(true);
     setError("");
     try {
       const result = await adminRpc("rocket_admin_delete_app", {
-        p_app_id: preview.id,
-        p_confirm_name: confirmation,
-        p_reason: reason.trim(),
+        p_app_id: app.id,
+        p_confirm_name: app.name,
+        p_reason: "Deleted by admin from the app catalogue",
       });
       if (result.error) throw new Error(result.error.message);
-      setResults((current) => current.filter((app) => app.id !== preview.id));
-      setPreview(null);
-      setConfirmation("");
-      setReason("");
+      setResults((current) => current.filter((item) => item.id !== app.id));
+      setSearched(false);
       toast.success("App deleted from Rocket.");
       await onDeleted();
     } catch (cause) {
@@ -115,10 +74,9 @@ export default function AdminAppDeletion({
     <section className="rocket-admin-panel">
       <h2>Delete an app</h2>
       <p className="rocket-admin-muted">
-        Search the full catalogue by name, domain, slug or app ID. Deletion is
-        permanent and blocked when ownership, user activity or commercial
-        records depend on the app. Completed submissions of unclaimed apps can
-        be removed.
+        Search by name, domain, slug or app ID, then click Delete. Deletion is
+        immediate and permanent. Apps with protected ownership, user or
+        commercial records cannot be deleted.
       </p>
       <form
         className="rocket-admin-app-search"
@@ -166,89 +124,15 @@ export default function AdminAppDeletion({
               <p className="rocket-admin-muted">ID: {app.id}</p>
               <button
                 type="button"
+                className="rocket-admin-danger"
+                aria-label={`Delete ${app.name} permanently`}
                 disabled={busy}
-                onClick={() => void reviewDeletion(app.id)}
+                onClick={() => void deleteApp(app)}
               >
-                Review deletion
+                Delete app
               </button>
             </article>
           ))}
-        </div>
-      )}
-      {preview && (
-        <div className="rocket-admin-delete-review">
-          <h3>Review deletion: {preview.name}</h3>
-          <p className="rocket-admin-muted">
-            This removes the app profile and its catalogue data. Its source
-            identities remain unlinked so the regular import does not recreate
-            it.
-          </p>
-          {preview.can_delete &&
-            (preview.submission_job_count > 0 ||
-              preview.submission_detail_count > 0) && (
-              <p className="rocket-admin-muted">
-                This also removes {preview.submission_detail_count} public
-                submission detail record
-                {preview.submission_detail_count === 1 ? "" : "s"} and detaches{" "}
-                {preview.submission_job_count} completed submission job
-                {preview.submission_job_count === 1 ? "" : "s"}. The job history
-                remains for auditing.
-              </p>
-            )}
-          {preview.blocked_by.length > 0 && (
-            <p className="rocket-admin-warning">
-              Deletion blocked by records in: {preview.blocked_by.join(", ")}.
-              Resolve those records through their own workflows. Eligible
-              unclaimed apps can be hidden from the Recent apps panel.
-            </p>
-          )}
-          {preview.can_delete && (
-            <form
-              onSubmit={(event) => void deleteApp(event)}
-              className="rocket-admin-delete-form"
-            >
-              <label htmlFor="admin-app-delete-confirm">
-                Type <strong>{preview.name}</strong> to confirm
-              </label>
-              <input
-                id="admin-app-delete-confirm"
-                value={confirmation}
-                onChange={(event) => setConfirmation(event.target.value)}
-                autoComplete="off"
-              />
-              <label htmlFor="admin-app-delete-reason">
-                Reason for deletion (at least 10 characters)
-              </label>
-              <textarea
-                id="admin-app-delete-reason"
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                minLength={10}
-                maxLength={1000}
-                rows={3}
-              />
-              <div className="rocket-admin-actions">
-                <button
-                  type="submit"
-                  className="rocket-admin-danger"
-                  disabled={
-                    busy ||
-                    confirmation !== preview.name ||
-                    reason.trim().length < 10
-                  }
-                >
-                  Delete app permanently
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setPreview(null)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
         </div>
       )}
     </section>
