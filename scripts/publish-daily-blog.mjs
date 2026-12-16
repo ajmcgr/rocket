@@ -74,7 +74,8 @@ const parseArticle = (value, source) => {
 
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("Gemini returned an invalid slug.");
   if (source.includes(`slug: "${slug}"`)) throw new Error(`A post with slug ${slug} already exists.`);
-  if (tags.length < 2 || words < 650 || words > 1_500) throw new Error("Gemini returned an article outside the required quality bounds.");
+  if (tags.length < 2) throw new Error(`Gemini returned ${tags.length} tags; at least 2 are required.`);
+  if (words < 650 || words > 1_500) throw new Error(`Gemini returned ${words} words; 650–1,500 are required.`);
   return { title, slug, excerpt, body, category, tags, readTime: `${Math.max(3, Math.round(words / 220))} min` };
 };
 
@@ -96,30 +97,37 @@ Topic: ${topic.title}
 Publication date: ${publishDate}
 Allowed categories: ${[...categories].join(", ")}.
 
-The article must be 650–1,500 words, useful and specific, and written in a clear editorial voice for people building, shipping, and growing software, including AI-assisted and vibe-coded apps. Keep the excerpt to one sentence of 220 characters or fewer. Focus on practical product validation, development, onboarding, distribution, app discovery, user feedback, or monetization as the topic warrants. Avoid making logos, visual identity, or design assets the main subject unless the assigned topic specifically requires them. Rocket is an open app platform where people can discover apps and developers can submit app listings. Mention Rocket only where naturally relevant and never claim features, customers, outcomes, integrations, pricing, or statistics that are not supplied here. Do not use invented quotes, citations, case studies, or unverifiable facts. Do not use a title heading in the body. Include 3–5 practical sections with Markdown ## headings and one short useful list. Avoid generic AI-content filler, repeated points, and competitor comparisons.`;
+The article must be 650–1,500 words; aim for 900–1,100 words to leave room for variation. Count the words in the body before responding. Make it useful and specific, in a clear editorial voice for people building, shipping, and growing software, including AI-assisted and vibe-coded apps. Keep the excerpt to one sentence of 220 characters or fewer. Focus on practical product validation, development, onboarding, distribution, app discovery, user feedback, or monetization as the topic warrants. Avoid making logos, visual identity, or design assets the main subject unless the assigned topic specifically requires them. Rocket is an open app platform where people can discover apps and developers can submit app listings. Mention Rocket only where naturally relevant and never claim features, customers, outcomes, integrations, pricing, or statistics that are not supplied here. Do not use invented quotes, citations, case studies, or unverifiable facts. Do not use a title heading in the body. Include 3–5 practical sections with Markdown ## headings and one short useful list. Avoid generic AI-content filler, repeated points, and competitor comparisons.`;
 
-const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body: JSON.stringify({
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
-    generationConfig: { responseMimeType: "application/json", temperature: 0.65 },
-  }),
-});
+let article;
+let feedback = "";
+for (let attempt = 1; attempt <= 4; attempt += 1) {
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: `${prompt}${feedback}` }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.65 },
+    }),
+  });
 
-if (!response.ok) throw new Error(`Gemini request failed (${response.status}): ${await response.text()}`);
-const payload = await response.json();
-const text = payload?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("");
-if (!text) throw new Error("Gemini returned no article content.");
-
-let raw;
-try {
-  raw = JSON.parse(text.replace(/^```json\s*|\s*```$/g, ""));
-} catch {
-  throw new Error("Gemini returned invalid JSON.");
+  if (!response.ok) throw new Error(`Gemini request failed (${response.status}): ${await response.text()}`);
+  const payload = await response.json();
+  const text = payload?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("");
+  try {
+    if (!text) throw new Error("Gemini returned no article content.");
+    const raw = JSON.parse(text.replace(/^```json\s*|\s*```$/g, ""));
+    article = parseArticle(raw, articleSource);
+    break;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.warn(`Blog article attempt ${attempt}/4 rejected: ${reason}`);
+    if (attempt === 4) throw new Error(`Could not generate a valid blog article after 4 attempts: ${reason}`);
+    feedback = `\n\nYour previous response was rejected: ${reason} Return a new complete JSON article for the same topic. The body must contain 900–1,100 words of substantive, non-repetitive guidance. Do not repeat an existing title or slug.`;
+  }
 }
 
-const article = parseArticle(raw, articleSource);
+if (!article) throw new Error("No valid blog article was generated.");
 const coverFilename = `${article.slug}-gradient-v3.svg`;
 const entry = `  {\n    slug: ${JSON.stringify(article.slug)},\n    title: ${JSON.stringify(article.title)},\n    excerpt: ${JSON.stringify(article.excerpt)},\n    readTime: ${JSON.stringify(article.readTime)},\n    date: ${JSON.stringify(publishDate)},\n    category: ${JSON.stringify(article.category)},\n    tags: ${JSON.stringify(article.tags)},\n    cover: ${JSON.stringify(`/blog-covers/${coverFilename}`)},\n    body: md(${JSON.stringify(article.body)}),\n  },`;
 const marker = "export const articles: Article[] = [";
