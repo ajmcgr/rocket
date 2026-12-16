@@ -66,13 +66,21 @@ it("requires the exact name and reason before requesting deletion", async () => 
       name === "rocket_admin_find_apps"
         ? [app]
         : name === "rocket_admin_delete_app"
-          ? { ...app, can_delete: true, blocked_by: [] }
+          ? {
+              ...app,
+              can_delete: true,
+              blocked_by: [],
+              submission_job_count: 1,
+              submission_detail_count: 1,
+            }
           : null,
     error: null,
   }));
   const deleted = vi.fn().mockResolvedValue(undefined);
   render(<AdminAppDeletion onDeleted={deleted} />);
   await findAndReview();
+  expect(screen.getByText(/removes 1 public submission detail record/)).toBeTruthy();
+  expect(screen.getByText(/detaches 1 completed submission job/)).toBeTruthy();
   const deleteButton = screen.getByRole("button", {
     name: "Delete app permanently",
   });

@@ -17,6 +17,8 @@ type DeletePreview = Pick<
 > & {
   can_delete: boolean;
   blocked_by: string[];
+  submission_job_count: number;
+  submission_detail_count: number;
 };
 const adminRpc = supabase.rpc.bind(supabase) as unknown as (
   name: string,
@@ -114,8 +116,9 @@ export default function AdminAppDeletion({
       <h2>Delete an app</h2>
       <p className="rocket-admin-muted">
         Search the full catalogue by name, domain, slug or app ID. Deletion is
-        permanent and available only when no founder, user or commercial records
-        depend on the app.
+        permanent and blocked when ownership, user activity or commercial
+        records depend on the app. Completed submissions of unclaimed apps can
+        be removed.
       </p>
       <form
         className="rocket-admin-app-search"
@@ -180,6 +183,18 @@ export default function AdminAppDeletion({
             identities remain unlinked so the regular import does not recreate
             it.
           </p>
+          {preview.can_delete &&
+            (preview.submission_job_count > 0 ||
+              preview.submission_detail_count > 0) && (
+              <p className="rocket-admin-muted">
+                This also removes {preview.submission_detail_count} public
+                submission detail record
+                {preview.submission_detail_count === 1 ? "" : "s"} and detaches{" "}
+                {preview.submission_job_count} completed submission job
+                {preview.submission_job_count === 1 ? "" : "s"}. The job history
+                remains for auditing.
+              </p>
+            )}
           {preview.blocked_by.length > 0 && (
             <p className="rocket-admin-warning">
               Deletion blocked by records in: {preview.blocked_by.join(", ")}.
