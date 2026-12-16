@@ -26,6 +26,8 @@ jobs:
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
+      - name: Check blog publishing safeguards
+        run: node --test scripts/publish-daily-blog.test.mjs scripts/blog-cover.test.mjs
       - name: Write the next post
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
