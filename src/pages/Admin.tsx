@@ -18,11 +18,11 @@ import AdminEscrowAuthDiagnostic from "@/components/AdminEscrowAuthDiagnostic";
 import AdminAppDeletion from "@/components/AdminAppDeletion";
 import { money } from "@/lib/rocketDeals";
 
-type Section = "home" | "metrics" | "ops" | "marketing" | "screenshots" | "outreach" | "developer-testing";
+type Section = "home" | "apps" | "metrics" | "ops" | "marketing" | "screenshots" | "outreach" | "developer-testing";
 type Period = "today" | "7d" | "30d" | "all";
 type Row = Record<string, unknown>;
 const sections: Array<{ id: Section; label: string }> = [
-  { id: "home", label: "Overview" }, { id: "metrics", label: "Metrics" },
+  { id: "home", label: "Overview" }, { id: "apps", label: "Apps" }, { id: "metrics", label: "Metrics" },
   { id: "ops", label: "Ops" }, { id: "marketing", label: "Marketing" },
   { id: "screenshots", label: "App screenshots" },
   { id: "outreach", label: "Outreach" },
@@ -146,7 +146,7 @@ export default function Admin() {
   const refresh = useCallback(async () => {
     setError(""); setData(null); setInvestor(null); setCommercial(null); setJourneys(null); setAcquisitionMetrics(null); setValuationFunnel(null); setDealReport(null); setSellerEmail(null); setFounderEmail(null); setToday([]); setInternalTests([]);
     const [result, batch, claims, tests, investorResult, commercialResult, journeyResult, acquisitionResult, valuationResult, dealResult, sellerEmailResult, founderEmailResult] = await Promise.all([
-      adminRpc("rocket_admin_snapshot", { p_section: section === "developer-testing" ? "home" : section === "screenshots" ? "marketing" : section, p_period: period }),
+      adminRpc("rocket_admin_snapshot", { p_section: section === "developer-testing" ? "home" : section === "screenshots" ? "marketing" : section === "apps" ? "ops" : section, p_period: period }),
       section === "outreach" ? adminRpc("rocket_admin_outreach_first_batch", {}) : Promise.resolve(null),
       section === "ops" ? adminRpc("rocket_admin_claims", { p_claim: claimId }) : Promise.resolve(null),
       section === "outreach" ? adminRpc("rocket_admin_outreach_test_candidates", {}) : Promise.resolve(null),
@@ -258,6 +258,7 @@ export default function Admin() {
       </div>}
     </header>
     <nav className="rocket-admin-tabs" aria-label="Admin sections">{sections.map((item) => <Link key={item.id} to={item.id === "home" ? "/admin" : `/admin/${item.id}`} className={section === item.id ? "active" : ""}>{item.label}</Link>)}</nav>
+    {data && section === "apps" && <AdminAppDeletion onDeleted={refresh} />}
     {data && section === "developer-testing" && <AdminDeveloperTesting />}
     {data && section === "ops" && <AdminAcquisitionReview />}
     {data && section === "ops" && <Panel title="Escrow.com authentication"><AdminEscrowAuthDiagnostic /></Panel>}
@@ -386,10 +387,9 @@ export default function Admin() {
       <Panel title="Review reports">{rows(data.reports).length ? <div className="rocket-admin-list">{rows(data.reports).map((row) => <article key={String(row.id)}><strong>{String(row.review_status)} review</strong><p>{String(row.body)}</p><p>Report: {String(row.reason)}</p><div className="rocket-admin-actions"><button disabled={busy} onClick={() => reasonAction("hide_review", String(row.review_id), "Why should this review be hidden?")}>Hide review</button><button disabled={busy} onClick={() => void act("restore_review", String(row.review_id))}>Restore review</button></div></article>)}</div> : <Empty>No review reports.</Empty>}</Panel>
       <Panel title="Provider failures">{rows(data.provider_failures).length ? <div className="rocket-admin-list">{rows(data.provider_failures).map((row) => <article key={String(row.app_id)}><strong>{String(row.provider)} · {String(row.app_id)}</strong><p>{String(row.last_error || "Provider needs attention")}</p><p>Last successful: {when(row.last_successful_sync)}</p></article>)}</div> : <Empty />}</Panel>
       <Panel title="Website health">{rows(data.website_issues).length ? <div className="rocket-admin-list">{rows(data.website_issues).map((row) => <article key={String(row.app_id)}><strong>{String(row.name)} · {String(row.status)}</strong><p>Checked {when(row.checked_at)} · {count(row.consecutive_hard_failures)} consecutive hard failures</p></article>)}</div> : <Empty />}</Panel>
-      <Panel title="Recent apps">{rows(data.apps).length ? <div className="rocket-admin-list">{rows(data.apps).map((row) => <article key={String(row.id)}><strong><Link to={appUrl(row)}>{String(row.name)}</Link> · {row.is_public ? "Public" : "Hidden"}</strong><p>{String(row.claim_state)} · {String(row.website_status || "Unchecked")} · {count(row.source_count)} sources</p><div className="rocket-admin-actions"><button disabled={busy || !row.is_public} onClick={() => reasonAction("hide_app", String(row.id), "Objective reason for hiding this unclaimed app?")}>Hide</button><button disabled={busy || !!row.is_public} onClick={() => void act("restore_app", String(row.id))}>Restore</button></div></article>)}</div> : <Empty />}</Panel>
-      <AdminAppDeletion onDeleted={refresh} />
       <Panel title="Recent members">{rows(data.members).length ? <div className="rocket-admin-list">{rows(data.members).map((row) => <article key={String(row.id)}><strong>{String(row.email || "No email")}</strong><p>Joined {when(row.created_at)} · {row.email_confirmed_at ? "Confirmed" : "Unconfirmed"}</p></article>)}</div> : <Empty />}</Panel>
     </>}
+    {data && section === "apps" && <Panel title="Recent apps">{rows(data.apps).length ? <div className="rocket-admin-list">{rows(data.apps).map((row) => <article key={String(row.id)}><strong><Link to={appUrl(row)}>{String(row.name)}</Link> · {row.is_public ? "Public" : "Hidden"}</strong><p>{String(row.claim_state)} · {String(row.website_status || "Unchecked")} · {count(row.source_count)} sources</p><div className="rocket-admin-actions"><button disabled={busy || !row.is_public} onClick={() => reasonAction("hide_app", String(row.id), "Objective reason for hiding this unclaimed app?")}>Hide</button><button disabled={busy || !!row.is_public} onClick={() => void act("restore_app", String(row.id))}>Restore</button></div></article>)}</div> : <Empty />}</Panel>}
     {data && section === "marketing" && <>
       <AdminRocket100 />
       <AdminSponsorships />

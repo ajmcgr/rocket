@@ -153,6 +153,7 @@ describe("admin Supabase client binding", () => {
   });
   it.each([
     ["home", "Catalogue"],
+    ["apps", "Delete an app"],
     ["metrics", "Catalogue"],
     ["ops", "App reports"],
     ["marketing", "Task collections"],
@@ -169,10 +170,14 @@ describe("admin Supabase client binding", () => {
     expect(mocks.requests).toContainEqual({
       name: "rocket_admin_snapshot",
       args: {
-        p_section: section === "developer-testing" ? "home" : section,
+        p_section: section === "developer-testing" ? "home" : section === "apps" ? "ops" : section,
         p_period: section === "home" ? "all" : "30d",
       },
     });
+    if (section === "apps") {
+      expect(screen.getByRole("link", { name: "Apps", exact: true }).getAttribute("href")).toBe("/admin/apps");
+      expect(screen.queryByText(/Claims awaiting action/)).toBeNull();
+    }
     if (section === "ops")
       expect(mocks.requests).toContainEqual({
         name: "rocket_admin_claims",
