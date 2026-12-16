@@ -15,6 +15,7 @@ import AdminAppScreenshots from "@/components/AdminAppScreenshots";
 import AdminAcquisitionReview from "@/components/AdminAcquisitionReview";
 import { type DealReport } from "@/components/AdminDealFees";
 import AdminEscrowAuthDiagnostic from "@/components/AdminEscrowAuthDiagnostic";
+import AdminAppDeletion from "@/components/AdminAppDeletion";
 import { money } from "@/lib/rocketDeals";
 
 type Section = "home" | "metrics" | "ops" | "marketing" | "screenshots" | "outreach" | "developer-testing";
@@ -386,6 +387,7 @@ export default function Admin() {
       <Panel title="Provider failures">{rows(data.provider_failures).length ? <div className="rocket-admin-list">{rows(data.provider_failures).map((row) => <article key={String(row.app_id)}><strong>{String(row.provider)} · {String(row.app_id)}</strong><p>{String(row.last_error || "Provider needs attention")}</p><p>Last successful: {when(row.last_successful_sync)}</p></article>)}</div> : <Empty />}</Panel>
       <Panel title="Website health">{rows(data.website_issues).length ? <div className="rocket-admin-list">{rows(data.website_issues).map((row) => <article key={String(row.app_id)}><strong>{String(row.name)} · {String(row.status)}</strong><p>Checked {when(row.checked_at)} · {count(row.consecutive_hard_failures)} consecutive hard failures</p></article>)}</div> : <Empty />}</Panel>
       <Panel title="Recent apps">{rows(data.apps).length ? <div className="rocket-admin-list">{rows(data.apps).map((row) => <article key={String(row.id)}><strong><Link to={appUrl(row)}>{String(row.name)}</Link> · {row.is_public ? "Public" : "Hidden"}</strong><p>{String(row.claim_state)} · {String(row.website_status || "Unchecked")} · {count(row.source_count)} sources</p><div className="rocket-admin-actions"><button disabled={busy || !row.is_public} onClick={() => reasonAction("hide_app", String(row.id), "Objective reason for hiding this unclaimed app?")}>Hide</button><button disabled={busy || !!row.is_public} onClick={() => void act("restore_app", String(row.id))}>Restore</button></div></article>)}</div> : <Empty />}</Panel>
+      <AdminAppDeletion onDeleted={refresh} />
       <Panel title="Recent members">{rows(data.members).length ? <div className="rocket-admin-list">{rows(data.members).map((row) => <article key={String(row.id)}><strong>{String(row.email || "No email")}</strong><p>Joined {when(row.created_at)} · {row.email_confirmed_at ? "Confirmed" : "Unconfirmed"}</p></article>)}</div> : <Empty />}</Panel>
     </>}
     {data && section === "marketing" && <>
