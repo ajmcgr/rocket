@@ -164,7 +164,7 @@ async function management(request: Request, body: Record<string, unknown>, userI
         .eq("app_id", body.app_id).eq("submitted_by", userId).maybeSingle();
       if (proof.error || !proof.data) throw new Error("This account did not publish that app");
       const app = await admin.from("public_apps").select("canonical_host")
-        .eq("id", body.app_id).maybeSingle();
+        .eq("id", body.app_id).limit(1).maybeSingle();
       if (app.error || !app.data ||
         app.data.canonical_host?.toLowerCase().replace(/^www\./, "") !==
           new URL(draft.data.website_url).hostname.toLowerCase().replace(/^www\./, ""))
