@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const SUPABASE_URL = "https://lcujmvdgczkjxdstzhnr.supabase.co";
+const SUPABASE_URL = "https://mcp.tryrocket.ai";
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxjdWptdmRnY3pranhkc3R6aG5yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwMjQxMjAsImV4cCI6MjA5MDYwMDEyMH0.XVvba8xkOB-PuxxqcFVBL0OqD0nUReyKTVbyn9hMZlw";
 
 // Import the supabase client like this:
@@ -11,6 +11,8 @@ const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     storage: typeof window !== "undefined" ? window.localStorage : undefined,
+    // Keep existing Rocket sessions when moving the API to its custom domain.
+    storageKey: "sb-lcujmvdgczkjxdstzhnr-auth-token",
     persistSession: true,
     autoRefreshToken: true,
   }
