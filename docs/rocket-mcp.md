@@ -3,7 +3,7 @@
 Public setup page: `https://tryrocket.ai/mcp/setup`.
 
 Current Streamable HTTP endpoint: `https://tryrocket.ai/mcp`. The intended
-branded endpoint is `https://mcp.tryrocket.ai/mcp`. Do not advertise the
+branded endpoint is `https://mcp.tryrocket.ai/functions/v1/mcp`. Do not advertise the
 branded URL until DNS, TLS, public tools and scoped tools pass live checks.
 
 ## Capabilities
@@ -38,12 +38,17 @@ created with a stable UUID request ID, and updated with a revision check.
 4. Verify four anonymous tools, nine connected tools, draft ownership,
    idempotent creation, stale revision rejection, revocation and browser
    publication using a controlled account. Do not publish a test app publicly.
-5. Add `mcp.tryrocket.ai` to Rocket's existing web hosting, configure the DNS
-   record requested by that host, wait for TLS, and test
-   `https://mcp.tryrocket.ai/mcp`. Then update `ROCKET_MCP_ENDPOINT` in
-   `src/lib/mcp/setup.ts` and the public docs. This avoids changing Rocket's
-   main Supabase Auth domain or callbacks.
+5. Deploy the `mcp` gateway Edge Function with `verify_jwt = false`; the web
+   handler checks each scoped credential. Test the gateway at Rocket's existing
+   Supabase project URL before connecting a custom domain. The gateway follows
+   no upstream redirects, so it never forwards a scoped token elsewhere.
+6. If the paid Supabase custom-domain add-on is approved, connect
+   `mcp.tryrocket.ai`, configure its required DNS records at Rocket's DNS
+   provider, review OAuth callback implications, wait for TLS, and test the
+   branded URL. Then update `ROCKET_MCP_ENDPOINT` in `src/lib/mcp/setup.ts`
+   and the public docs.
 
-Do not add a paid Supabase custom-domain add-on solely for this endpoint
-without an explicit cost decision. The web-hosting domain is sufficient when
-it supports the existing `/mcp` route.
+Lovable redirects secondary custom domains to the project's primary domain.
+That redirect can remove an Authorization header, so a second Lovable domain
+is not suitable for authenticated MCP access. Supabase's custom-domain add-on
+has a recurring cost and must not be enabled without a cost decision.
