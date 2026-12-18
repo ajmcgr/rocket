@@ -1,5 +1,5 @@
 export const ROCKET_MCP_ENDPOINT = "https://mcp.tryrocket.ai/functions/v1/mcp";
-export const ROCKET_MCP_SETUP_URL = "https://tryrocket.ai/mcp/setup";
+export const ROCKET_MCP_SETUP_URL = "https://tryrocket.ai/mcp/";
 export const ROCKET_MCP_PUBLIC_TOOLS = [
   "search_apps",
   "get_app",

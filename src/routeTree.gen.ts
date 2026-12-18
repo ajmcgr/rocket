@@ -87,6 +87,7 @@ import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email.unsubscribe'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as McpIndexRouteImport } from './routes/mcp.index'
 import { Route as McpSetupRouteImport } from './routes/mcp.setup'
 import { Route as OutreachUnsubscribeRouteImport } from './routes/outreach.unsubscribe'
 import { Route as ResourcesIndexRouteImport } from './routes/resources.index'
@@ -542,6 +543,11 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpIndexRoute = McpIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => McpRoute,
+} as any)
 const McpSetupRoute = McpSetupRouteImport.update({
   id: '/setup',
   path: '/setup',
@@ -949,6 +955,7 @@ export interface FileRoutesByFullPath {
   '/collections/': typeof CollectionsIndexRoute
   '/compare/': typeof CompareIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/mcp/': typeof McpIndexRoute
   '/resources/': typeof ResourcesIndexRoute
   '/tools/': typeof ToolsIndexRoute
   '/admin/$section': typeof AppAdminSectionRoute
@@ -1030,7 +1037,6 @@ export interface FileRoutesByTo {
   '/launch': typeof LaunchRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
-  '/mcp': typeof McpRouteWithChildren
   '/media-kit': typeof MediaKitRoute
   '/picks': typeof PicksRoute
   '/pricing': typeof PricingRoute
@@ -1091,6 +1097,7 @@ export interface FileRoutesByTo {
   '/collections': typeof CollectionsIndexRoute
   '/compare': typeof CompareIndexRoute
   '/docs': typeof DocsIndexRoute
+  '/mcp': typeof McpIndexRoute
   '/resources': typeof ResourcesIndexRoute
   '/tools': typeof ToolsIndexRoute
   '/admin/$section': typeof AppAdminSectionRoute
@@ -1235,6 +1242,7 @@ export interface FileRoutesById {
   '/collections/': typeof CollectionsIndexRoute
   '/compare/': typeof CompareIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/mcp/': typeof McpIndexRoute
   '/resources/': typeof ResourcesIndexRoute
   '/tools/': typeof ToolsIndexRoute
   '/_app/admin/$section': typeof AppAdminSectionRoute
@@ -1380,6 +1388,7 @@ export interface FileRouteTypes {
     | '/collections/'
     | '/compare/'
     | '/docs/'
+    | '/mcp/'
     | '/resources/'
     | '/tools/'
     | '/admin/$section'
@@ -1461,7 +1470,6 @@ export interface FileRouteTypes {
     | '/launch'
     | '/login'
     | '/marketplace'
-    | '/mcp'
     | '/media-kit'
     | '/picks'
     | '/pricing'
@@ -1522,6 +1530,7 @@ export interface FileRouteTypes {
     | '/collections'
     | '/compare'
     | '/docs'
+    | '/mcp'
     | '/resources'
     | '/tools'
     | '/admin/$section'
@@ -1665,6 +1674,7 @@ export interface FileRouteTypes {
     | '/collections/'
     | '/compare/'
     | '/docs/'
+    | '/mcp/'
     | '/resources/'
     | '/tools/'
     | '/_app/admin/$section'
@@ -2344,6 +2354,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp/': {
+      id: '/mcp/'
+      path: '/'
+      fullPath: '/mcp/'
+      preLoaderRoute: typeof McpIndexRouteImport
+      parentRoute: typeof McpRoute
+    }
     '/mcp/setup': {
       id: '/mcp/setup'
       path: '/setup'
@@ -2983,10 +3000,12 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface McpRouteChildren {
   McpSetupRoute: typeof McpSetupRoute
+  McpIndexRoute: typeof McpIndexRoute
 }
 
 const McpRouteChildren: McpRouteChildren = {
   McpSetupRoute: McpSetupRoute,
+  McpIndexRoute: McpIndexRoute,
 }
 
 const McpRouteWithChildren = McpRoute._addFileChildren(McpRouteChildren)
