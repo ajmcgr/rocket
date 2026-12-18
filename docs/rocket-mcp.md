@@ -52,3 +52,14 @@ Lovable redirects secondary custom domains to the project's primary domain.
 That redirect can remove an Authorization header, so a second Lovable domain
 is not suitable for authenticated MCP access. Supabase's custom-domain add-on
 has a recurring cost and must not be enabled without a cost decision.
+
+## GitHub Actions deployment
+
+`.github/workflows/deploy-rocket-mcp.yml` deploys only the two Rocket MCP Edge
+Functions when their code or Supabase function configuration changes on `main`.
+It can also be run manually. It does not deploy the frontend or database
+migrations. Add a project-scoped Supabase personal access token as the
+`ROCKET_SUPABASE_ACCESS_TOKEN` repository secret before merging the workflow.
+The workflow fails clearly if the secret is absent and verifies the public MCP
+handshake after deployment. Never use the project's service-role key as this
+deployment credential.

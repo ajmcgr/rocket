@@ -1,0 +1,49 @@
+name: Deploy Rocket MCP Edge Functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/deploy-rocket-mcp.yml
+      - supabase/config.toml
+      - supabase/functions/mcp/**
+      - supabase/functions/rocket-mcp-account/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rocket-mcp-edge-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.ROCKET_SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: lcujmvdgczkjxdstzhnr
+    steps:
+      - name: Check deployment credential
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo '::error::Set the ROCKET_SUPABASE_ACCESS_TOKEN repository secret to a project-scoped Supabase access token.'
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy Rocket MCP functions
+        run: |
+          supabase functions deploy rocket-mcp-account --project-ref "$PROJECT_REF" --no-verify-jwt
+          supabase functions deploy mcp --project-ref "$PROJECT_REF" --no-verify-jwt
+      - name: Verify public MCP initialize
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            -H 'content-type: application/json' \
+            -H 'accept: application/json, text/event-stream' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"rocket-mcp-deploy","version":"1.0"}}}' \
+            "https://$PROJECT_REF.supabase.co/functions/v1/mcp" \
+            | grep -q '"name":"rocket-public-catalogue"'
