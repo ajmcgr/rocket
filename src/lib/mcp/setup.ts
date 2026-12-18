@@ -1,6 +1,4 @@
-// Switch this single endpoint only after the branded hostname passes DNS, TLS
-// and unauthenticated/authenticated protocol checks in production.
-export const ROCKET_MCP_ENDPOINT = "https://tryrocket.ai/mcp";
+export const ROCKET_MCP_ENDPOINT = "https://mcp.tryrocket.ai/functions/v1/mcp";
 export const ROCKET_MCP_SETUP_URL = "https://tryrocket.ai/mcp/setup";
 export const ROCKET_MCP_PUBLIC_TOOLS = [
   "search_apps",
