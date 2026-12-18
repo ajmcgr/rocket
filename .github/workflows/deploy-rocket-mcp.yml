@@ -37,8 +37,8 @@ jobs:
           version: latest
       - name: Deploy Rocket MCP functions
         run: |
-          supabase functions deploy rocket-mcp-account --project-ref "$PROJECT_REF" --no-verify-jwt
-          supabase functions deploy mcp --project-ref "$PROJECT_REF" --no-verify-jwt
+          supabase functions deploy rocket-mcp-account --remote="$PROJECT_REF" --no-verify-jwt --yes
+          supabase functions deploy mcp --remote="$PROJECT_REF" --no-verify-jwt --yes
       - name: Verify public MCP initialize
         run: |
           curl --fail-with-body --silent --show-error --max-time 20 \
