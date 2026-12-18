@@ -194,6 +194,8 @@ export default function LaunchPreview() {
   const websiteValid = (() => { try { return Boolean(submissionWebsite(url)); } catch { return false; } })();
   const hasDraftDetails = Object.entries(details).some(([key,value]) => key !== "submission_type" && (Array.isArray(value) ? value.length > 0 : Boolean(value)));
   const consuming = useRef(false);
+  const mcpDraftId = useRef<string | null>(null);
+  const mcpDraftLoaded = useRef(false);
   const errorRef = useRef<HTMLDivElement>(null);
   const set = <K extends keyof SubmissionDetails>(
     key: K,
@@ -234,6 +236,32 @@ export default function LaunchPreview() {
         JSON.stringify({ url, importUrl, details, step, editing }),
       );
   }, [ready, url, importUrl, details, step, editing]);
+  useEffect(() => {
+    if (!ready || authLoading || mcpDraftLoaded.current) return;
+    const id = new URLSearchParams(window.location.search).get("mcp_draft");
+    if (!id) return;
+    if (!user) {
+      navigate(`/login?next=${encodeURIComponent(`/submit?mcp_draft=${encodeURIComponent(id)}`)}`);
+      return;
+    }
+    mcpDraftLoaded.current = true;
+    void (async () => {
+      const { data, error: loadError } = await (supabase as any).from("rocket_mcp_drafts")
+        .select("id,website_url,details,status")
+        .eq("id", id).eq("user_id", user.id).maybeSingle();
+      if (loadError || !data || data.status === "published") {
+        setError("This MCP submission draft is unavailable. Open your client to review its status.");
+        return;
+      }
+      mcpDraftId.current = id;
+      setUrl(data.website_url);
+      setImportUrl(data.website_url);
+      setDetails({ ...emptySubmission(), ...data.details, submission_type: "founder" });
+      setEditing(true);
+      setStep(3);
+      setNotice("MCP draft loaded. Review the app details and images before publishing.");
+    })();
+  }, [ready, authLoading, user?.id, navigate]);
   useEffect(() => {
     if (error) errorRef.current?.focus();
   }, [error]);
@@ -311,7 +339,14 @@ export default function LaunchPreview() {
         return;
       }
       sessionStorage.setItem("rocket:just-published", result.app_id);
-      track("launch_new_app_created", { app_id: result.app_id });
+      if (mcpDraftId.current) {
+        // This records an actual publication only after the normal Rocket flow succeeds.
+        await supabase.functions.invoke("rocket-mcp-account", { body: {
+          action: "mark_published", draft_id: mcpDraftId.current, app_id: result.app_id,
+        } });
+      }
+      track("launch_new_app_created", { app_id: result.app_id,
+        ...(mcpDraftId.current ? { source: "rocket_mcp" } : {}) });
       if (sessionStorage.getItem("rocket:sell-journey") === "1")
         trackValuationOnce("valuation_app_submitted", result.app_id, { app_id: result.app_id });
       navigate(`/apps/${encodeURIComponent(result.slug || result.app_id)}`);

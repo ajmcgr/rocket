@@ -87,6 +87,7 @@ import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email.unsubscribe'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as McpSetupRouteImport } from './routes/mcp.setup'
 import { Route as OutreachUnsubscribeRouteImport } from './routes/outreach.unsubscribe'
 import { Route as ResourcesIndexRouteImport } from './routes/resources.index'
 import { Route as ResourcesSlugRouteImport } from './routes/resources.$slug'
@@ -541,6 +542,11 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpSetupRoute = McpSetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => McpRoute,
+} as any)
 const OutreachUnsubscribeRoute = OutreachUnsubscribeRouteImport.update({
   id: '/outreach/unsubscribe',
   path: '/outreach/unsubscribe',
@@ -881,7 +887,7 @@ export interface FileRoutesByFullPath {
   '/launch': typeof LaunchRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
-  '/mcp': typeof McpRoute
+  '/mcp': typeof McpRouteWithChildren
   '/media-kit': typeof MediaKitRoute
   '/picks': typeof PicksRoute
   '/pricing': typeof PricingRoute
@@ -933,6 +939,7 @@ export interface FileRoutesByFullPath {
   '/docs/$slug': typeof DocsSlugRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/mcp/setup': typeof McpSetupRoute
   '/outreach/unsubscribe': typeof OutreachUnsubscribeRoute
   '/resources/$slug': typeof ResourcesSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
@@ -1023,7 +1030,7 @@ export interface FileRoutesByTo {
   '/launch': typeof LaunchRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
-  '/mcp': typeof McpRoute
+  '/mcp': typeof McpRouteWithChildren
   '/media-kit': typeof MediaKitRoute
   '/picks': typeof PicksRoute
   '/pricing': typeof PricingRoute
@@ -1074,6 +1081,7 @@ export interface FileRoutesByTo {
   '/docs/$slug': typeof DocsSlugRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/mcp/setup': typeof McpSetupRoute
   '/outreach/unsubscribe': typeof OutreachUnsubscribeRoute
   '/resources/$slug': typeof ResourcesSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
@@ -1165,7 +1173,7 @@ export interface FileRoutesById {
   '/launch': typeof LaunchRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
-  '/mcp': typeof McpRoute
+  '/mcp': typeof McpRouteWithChildren
   '/media-kit': typeof MediaKitRoute
   '/picks': typeof PicksRoute
   '/pricing': typeof PricingRoute
@@ -1217,6 +1225,7 @@ export interface FileRoutesById {
   '/docs/$slug': typeof DocsSlugRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/mcp/setup': typeof McpSetupRoute
   '/outreach/unsubscribe': typeof OutreachUnsubscribeRoute
   '/resources/$slug': typeof ResourcesSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
@@ -1361,6 +1370,7 @@ export interface FileRouteTypes {
     | '/docs/$slug'
     | '/email/unsubscribe'
     | '/invite/$token'
+    | '/mcp/setup'
     | '/outreach/unsubscribe'
     | '/resources/$slug'
     | '/tools/$slug'
@@ -1502,6 +1512,7 @@ export interface FileRouteTypes {
     | '/docs/$slug'
     | '/email/unsubscribe'
     | '/invite/$token'
+    | '/mcp/setup'
     | '/outreach/unsubscribe'
     | '/resources/$slug'
     | '/tools/$slug'
@@ -1644,6 +1655,7 @@ export interface FileRouteTypes {
     | '/docs/$slug'
     | '/email/unsubscribe'
     | '/invite/$token'
+    | '/mcp/setup'
     | '/outreach/unsubscribe'
     | '/resources/$slug'
     | '/tools/$slug'
@@ -1736,7 +1748,7 @@ export interface RootRouteChildren {
   LaunchRoute: typeof LaunchRoute
   LoginRoute: typeof LoginRoute
   MarketplaceRoute: typeof MarketplaceRoute
-  McpRoute: typeof McpRoute
+  McpRoute: typeof McpRouteWithChildren
   MediaKitRoute: typeof MediaKitRoute
   PicksRoute: typeof PicksRoute
   PricingRoute: typeof PricingRoute
@@ -2331,6 +2343,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/mcp/setup': {
+      id: '/mcp/setup'
+      path: '/setup'
+      fullPath: '/mcp/setup'
+      preLoaderRoute: typeof McpSetupRouteImport
+      parentRoute: typeof McpRoute
     }
     '/outreach/unsubscribe': {
       id: '/outreach/unsubscribe'
@@ -2962,6 +2981,16 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface McpRouteChildren {
+  McpSetupRoute: typeof McpSetupRoute
+}
+
+const McpRouteChildren: McpRouteChildren = {
+  McpSetupRoute: McpSetupRoute,
+}
+
+const McpRouteWithChildren = McpRoute._addFileChildren(McpRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R100Route: R100Route,
@@ -2984,7 +3013,7 @@ const rootRouteChildren: RootRouteChildren = {
   LaunchRoute: LaunchRoute,
   LoginRoute: LoginRoute,
   MarketplaceRoute: MarketplaceRoute,
-  McpRoute: McpRoute,
+  McpRoute: McpRouteWithChildren,
   MediaKitRoute: MediaKitRoute,
   PicksRoute: PicksRoute,
   PricingRoute: PricingRoute,
