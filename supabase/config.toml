@@ -111,6 +111,9 @@ verify_jwt = false # Stripe signed webhook; raw payload signature is verified in
 [functions.rocket-apps]
 verify_jwt = false # The preview action is anonymous; all mutating actions verify the user in code.
 
+[functions.rocket-mcp-account]
+verify_jwt = false # Scoped MCP tokens are verified by hash; management verifies a live Rocket Auth session.
+
 [functions.rocket-app-disconnect]
 verify_jwt = false # Every request verifies its bearer token using Auth.getUser before accessing the service-only RPC.
 
