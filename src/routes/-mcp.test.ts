@@ -24,7 +24,7 @@ describe("MCP browser navigation", () => {
     );
     expect(result.status).toBe(302);
     expect(result.headers.get("location")).toBe(
-      "https://tryrocket.ai/mcp/setup",
+      "https://tryrocket.ai/mcp/",
     );
   });
 

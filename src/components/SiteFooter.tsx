@@ -46,7 +46,7 @@ const SiteFooter = () => {
               </Link>
             </li>
             <li>
-              <Link to="/mcp/setup" className="hover:text-neutral-900">
+              <Link to="/mcp/" className="hover:text-neutral-900">
                 MCP
               </Link>
             </li>

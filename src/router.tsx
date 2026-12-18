@@ -9,6 +9,7 @@ export const getRouter = () => {
 
   const router = createRouter({
     routeTree,
+    trailingSlash: "preserve",
     context: { queryClient },
     scrollRestoration: true,
     getScrollRestorationKey: createScrollRestorationKey(),

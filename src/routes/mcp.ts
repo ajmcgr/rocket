@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { PublicCatalogue } from "@/lib/mcp/catalog";
 import { createRocketMcpHandler } from "@/lib/mcp/server";
 import { RocketMcpAccount } from "@/lib/mcp/account";
@@ -84,7 +84,7 @@ export async function serve(request: Request) {
     request.method === "GET" &&
     request.headers.get("accept")?.includes("text/html")
   ) {
-    return Response.redirect("https://tryrocket.ai/mcp/setup", 302);
+    return Response.redirect("https://tryrocket.ai/mcp/", 302);
   }
   const length = Number(request.headers.get("content-length") || "0");
   if (length > MAX_BODY_BYTES)
@@ -110,7 +110,13 @@ export async function serve(request: Request) {
       body.set(chunk, offset);
       offset += chunk.byteLength;
     }
-    request = new Request(request, { body });
+    // TanStack's server Request may come from a different runtime realm.
+    // Rebuild from its URL and headers rather than passing it as RequestInfo.
+    request = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
+      body,
+    });
   }
   const endpoint = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -153,6 +159,7 @@ export async function serve(request: Request) {
 }
 
 export const Route = createFileRoute("/mcp")({
+  component: Outlet,
   server: {
     handlers: {
       GET: ({ request }) => serve(request),

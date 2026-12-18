@@ -4,6 +4,7 @@ import {
   createRootRouteWithContext,
   HeadContent,
   Outlet,
+  redirect,
   Scripts,
 } from "@tanstack/react-router";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -41,6 +42,17 @@ type GoogleTranslateWindow = Window & {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
+    beforeLoad: ({ location }) => {
+      // Keep existing slashless URLs canonical while allowing /mcp/ as the
+      // dedicated human setup page.
+      if (location.pathname.length > 1 && location.pathname.endsWith("/") && location.pathname !== "/mcp/") {
+        throw redirect({
+          href: `${location.pathname.slice(0, -1)}${location.searchStr || ""}${location.hash ? `#${location.hash}` : ""}`,
+          statusCode: 307,
+          replace: true,
+        });
+      }
+    },
     head: () => ({
       meta: [
         { charSet: "utf-8" },
