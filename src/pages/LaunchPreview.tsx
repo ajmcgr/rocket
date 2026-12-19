@@ -549,10 +549,7 @@ export default function LaunchPreview() {
       <SiteHeader />
       <main className="mx-auto max-w-4xl px-5 pb-20 pt-10 sm:px-8 sm:pt-14">
         <header>
-          <p className="text-sm font-semibold text-[#167ac6]">
-            For vibe coders and developers
-          </p>
-          <h1 className="mt-3 font-display text-4xl font-bold tracking-tight sm:text-5xl">
+          <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
             Submit my app.
           </h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">

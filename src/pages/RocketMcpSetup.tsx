@@ -125,8 +125,7 @@ export default function RocketMcpSetup() {
     <div className="rocket-mcp-page min-h-screen bg-background text-foreground">
       <SiteHeader />
       <main className="mx-auto max-w-4xl px-5 pb-20 pt-12 sm:px-8">
-        <p className="text-sm font-semibold text-[#167ac6]">Rocket MCP</p>
-        <h1 className="mt-3 font-display text-4xl font-bold sm:text-5xl">
+        <h1 className="font-display text-4xl font-bold sm:text-5xl">
           Submit your app to Rocket via MCP
         </h1>
         <p className="mt-5 max-w-2xl text-lg leading-8 text-muted-foreground">
