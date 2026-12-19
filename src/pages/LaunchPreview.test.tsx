@@ -54,7 +54,7 @@ describe("Rocket app submission", () => {
     vi.mocked(track).mockClear();
     sessionStorage.clear();
   });
-  it("offers submission before claim and MCP options", async () => {
+  it("offers submission, MCP, then claim options", async () => {
     await mount();
     const submission = screen.getByRole("region", {
       name: "AI-assisted app submission",
@@ -69,11 +69,11 @@ describe("Rocket app submission", () => {
         .getAttribute("href"),
     ).toBe("/discover?view=all");
     expect(
-      submission.compareDocumentPosition(claim) &
+      submission.compareDocumentPosition(mcp) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      claim.compareDocumentPosition(mcp) & Node.DOCUMENT_POSITION_FOLLOWING,
+      mcp.compareDocumentPosition(claim) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(mocks.invoke).not.toHaveBeenCalled();
   });

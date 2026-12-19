@@ -29,6 +29,7 @@ const steps = [
   "App Details",
   "Review & Submit",
 ];
+const sectionHeadingClass = "text-xl font-semibold";
 const inputClass =
   "mt-2 min-h-12 w-full min-w-0 rounded-xl border border-border bg-background px-4 py-3 text-base font-normal text-foreground sm:text-sm focus:border-[#167ac6] focus:outline-none";
 const primary =
@@ -572,9 +573,9 @@ export default function LaunchPreview() {
           className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6"
           aria-label="AI-assisted app submission"
         >
-          <label htmlFor="launch-url" className="text-sm font-semibold">
-            Your app website or store listing URL
-          </label>
+          <h2 className={sectionHeadingClass}>
+            <label htmlFor="launch-url">Your app website or store listing URL</label>
+          </h2>
           <div className="mt-2 flex flex-col gap-3 sm:flex-row">
             <input
               id="launch-url"
@@ -614,30 +615,10 @@ export default function LaunchPreview() {
           </p>
         </section>
         <section
-          aria-labelledby="find-claim-title"
-          className="mt-4 flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
-        >
-          <div>
-            <h2 id="find-claim-title" className="text-sm font-semibold">
-              Already listed on Rocket?
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Search for your app and claim ownership to manage your listing,
-              build your developer reputation and unlock more features.
-            </p>
-          </div>
-          <Link
-            to="/discover?view=all"
-            className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-[#167ac6] hover:underline"
-          >
-            Find &amp; Claim Your App →
-          </Link>
-        </section>
-        <section
           aria-labelledby="mcp-submit-title"
           className="mt-4 rounded-2xl border border-border bg-card p-5 sm:p-6"
         >
-          <h2 id="mcp-submit-title" className="text-lg font-semibold">
+          <h2 id="mcp-submit-title" className={sectionHeadingClass}>
             Rocket MCP
           </h2>
           <div className="mt-4 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-2">
@@ -669,6 +650,26 @@ export default function LaunchPreview() {
           </p>
           {mcpCopied && <span role="status" className="sr-only">MCP server URL copied</span>}
         </section>
+        <section
+          aria-labelledby="find-claim-title"
+          className="mt-4 flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+        >
+          <div>
+            <h2 id="find-claim-title" className={sectionHeadingClass}>
+              Already listed on Rocket?
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Search for your app and claim ownership to manage your listing,
+              build your developer reputation and unlock more features.
+            </p>
+          </div>
+          <Link
+            to="/discover?view=all"
+            className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-[#167ac6] hover:underline"
+          >
+            Find &amp; Claim Your App →
+          </Link>
+        </section>
         {error && (
           <div
             ref={errorRef}
@@ -696,7 +697,7 @@ export default function LaunchPreview() {
         )}
         {preview && preview.outcome !== "new" && (
           <section className="mt-6 rounded-2xl border border-border bg-card p-6">
-            <h2 className="text-xl font-bold">
+            <h2 className={sectionHeadingClass}>
               {preview.outcome === "existing"
                 ? "Already on Rocket"
                 : "Needs an identity review"}
@@ -752,7 +753,7 @@ export default function LaunchPreview() {
                 </li>
               ))}
             </ol>
-            <h2 className="text-2xl font-bold tracking-tight">{steps[step]}</h2>
+            <h2 className={sectionHeadingClass}>{steps[step]}</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               {
                 [
@@ -1080,7 +1081,7 @@ export default function LaunchPreview() {
           </form>
         )}
         <section className="mt-9 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="submit-advertising-title">
-          <h2 id="submit-advertising-title" className="text-xl font-semibold">Grow your app on Rocket</h2>
+          <h2 id="submit-advertising-title" className={sectionHeadingClass}>Grow your app on Rocket</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Publishing is free. Once you manage an eligible app, you can choose a paid
             Featured App placement or sponsor a category to reach more people.
@@ -1091,7 +1092,7 @@ export default function LaunchPreview() {
           </Link>
         </section>
         <section className="mt-9" aria-labelledby="submit-supported-sources">
-          <h2 id="submit-supported-sources" className="text-xl font-semibold">
+          <h2 id="submit-supported-sources" className={sectionHeadingClass}>
             URLs Rocket can use to submit apps
           </h2>
           <ul className="submission-source-logos mt-4 flex flex-wrap items-center gap-3" aria-label="Submission sources">
