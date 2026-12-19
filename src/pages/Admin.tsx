@@ -32,6 +32,9 @@ const adminRpc = supabase.rpc.bind(supabase) as unknown as (name: string, args: 
 const rows = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : [];
 const obj = (value: unknown): Row => value && typeof value === "object" && !Array.isArray(value) ? value as Row : {};
 const statLabels: Record<string, string> = { indexed: "Indexed Apps", members: "Total Members", developer_members: "Paid Developer Members", revenue_verified: "Revenue Connections Active", traffic_verified: "Traffic Connections Active", profile_views: "App Page Views", claims: "App Claims", submissions: "App Submissions",
+  mcp_connections_created: "MCP Connections Created", mcp_connections_active: "Active MCP Connections",
+  mcp_connections_used: "MCP Connections Used", mcp_connections_used_30d: "MCP Connections Used · 30 Days",
+  mcp_drafts_created: "MCP Drafts Created", mcp_drafts_published: "MCP Drafts Published",
   valuation_page_viewed: "Sell Page Viewed · Sessions", valuation_started: "Valuation Started · Sessions",
   valuation_completed: "Valuation Completed · Sessions", valuation_listing_started: "Listing Form Focused · Sessions",
   valuation_listing_completed: "Listing Form Completed · Sessions", completed_to_listing_started: "Valuation → Listing · Sessions",
@@ -47,6 +50,8 @@ const statLabels: Record<string, string> = { indexed: "Indexed Apps", members: "
 const label = (name: string) => statLabels[name] ?? name.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 const count = (value: unknown) => typeof value === "number" ? value.toLocaleString() : "Not tracked";
 const statEmojis: Record<string, string> = {
+  mcp_connections_created: "🔗", mcp_connections_active: "🔌", mcp_connections_used: "⚡", mcp_connections_used_30d: "📅",
+  mcp_drafts_created: "📝", mcp_drafts_published: "🚀",
   indexed: "🚀", discoverable: "🧭", claimed: "✅", domain_verified: "🌐",
   traffic_verified: "📈", revenue_verified: "💵", held_ambiguous: "⚠️",
   rocket_id_connected: "🪪", buy_enabled: "🛒", usage_verified: "📊",
@@ -137,6 +142,7 @@ export default function Admin() {
   const [dealReport, setDealReport] = useState<DealReport | null>(null);
   const [sellerEmail, setSellerEmail] = useState<Row | null>(null);
   const [founderEmail, setFounderEmail] = useState<Row | null>(null);
+  const [mcpMetrics, setMcpMetrics] = useState<Row | null>(null);
   const [today, setToday] = useState<Row[]>([]);
   const [internalTests, setInternalTests] = useState<Row[]>([]);
   const [error, setError] = useState("");
@@ -144,8 +150,8 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
   const [claimFeedback, setClaimFeedback] = useState<{ target: string; message: string; error: boolean } | null>(null);
   const refresh = useCallback(async () => {
-    setError(""); setData(null); setInvestor(null); setCommercial(null); setJourneys(null); setAcquisitionMetrics(null); setValuationFunnel(null); setDealReport(null); setSellerEmail(null); setFounderEmail(null); setToday([]); setInternalTests([]);
-    const [result, batch, claims, tests, investorResult, commercialResult, journeyResult, acquisitionResult, valuationResult, dealResult, sellerEmailResult, founderEmailResult] = await Promise.all([
+    setError(""); setData(null); setInvestor(null); setCommercial(null); setJourneys(null); setAcquisitionMetrics(null); setValuationFunnel(null); setDealReport(null); setSellerEmail(null); setFounderEmail(null); setMcpMetrics(null); setToday([]); setInternalTests([]);
+    const [result, batch, claims, tests, investorResult, commercialResult, journeyResult, acquisitionResult, valuationResult, dealResult, sellerEmailResult, founderEmailResult, mcpResult] = await Promise.all([
       adminRpc("rocket_admin_snapshot", { p_section: section === "developer-testing" ? "home" : section === "screenshots" ? "marketing" : section === "apps" ? "ops" : section, p_period: period }),
       section === "outreach" ? adminRpc("rocket_admin_outreach_first_batch", {}) : Promise.resolve(null),
       section === "ops" ? adminRpc("rocket_admin_claims", { p_claim: claimId }) : Promise.resolve(null),
@@ -158,6 +164,7 @@ export default function Admin() {
       section === "home" ? adminRpc("rocket_admin_deal_financial_report", {}) : Promise.resolve(null),
       section === "home" ? adminRpc("rocket_admin_seller_email_metrics", {}) : Promise.resolve(null),
       section === "home" ? adminRpc("rocket_admin_founder_lifecycle_email_metrics", {}) : Promise.resolve(null),
+      section === "home" ? adminRpc("rocket_admin_mcp_metrics", {}) : Promise.resolve(null),
     ]);
     if (result.error) { setError(result.error.message.includes("Admin access denied") ? "Access denied. This workspace is limited to Rocket’s confirmed admin account." : result.error.message); return; }
     if (batch?.error) { setError(batch.error.message); return; }
@@ -176,6 +183,7 @@ export default function Admin() {
     setDealReport(dealResult && !dealResult.error ? dealResult.data as DealReport : null);
     setSellerEmail(sellerEmailResult && !sellerEmailResult.error ? obj(sellerEmailResult.data) : null);
     setFounderEmail(founderEmailResult && !founderEmailResult.error ? obj(founderEmailResult.data) : null);
+    setMcpMetrics(mcpResult && !mcpResult.error ? obj(mcpResult.data) : null);
   }, [section, period, claimId]);
   useEffect(() => { refresh().catch((cause) => setError((cause as Error).message)); }, [refresh]);
   useEffect(() => {
@@ -270,6 +278,9 @@ export default function Admin() {
       {section === "metrics" && <AdminCommercialMetrics data={commercial} />}
       <Panel title="Catalogue"><StatGrid data={obj(data.catalogue)} /><p className="mt-3 text-sm text-neutral-500">Active provider connections are current states, not proof of a recent successful sync. See Commercial metrics for connections synced in each window.</p></Panel>
       <Panel title="People"><StatGrid data={obj(data.users)} /></Panel>
+      {section === "home" && <Panel title="Rocket MCP">
+        {mcpMetrics ? <><StatGrid data={mcpMetrics} /><p className="mt-3 text-sm text-neutral-500">Connection usage counts connections used at least once, not individual tool calls. Drafts published counts drafts linked to a published app.</p></> : <Empty>MCP metrics are unavailable.</Empty>}
+      </Panel>}
       <Panel title="Discovery"><StatGrid data={obj(data.discovery)} /></Panel>
       <Panel title="Sell My App funnel">
         <StatGrid data={{ valuation_page_viewed: funnelCount("valuation_page_viewed"),

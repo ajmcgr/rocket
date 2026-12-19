@@ -8,6 +8,7 @@ import AppLogo from "@/components/AppLogo";
 import { track, trackValuationOnce } from "@/lib/analytics";
 import { APP_CATEGORIES } from "@/lib/appCategories";
 import { ROCKET_MCP_ENDPOINT } from "@/lib/mcp/setup";
+import { Copy } from "lucide-react";
 import {
   emptySubmission,
   submissionSlug,
@@ -183,6 +184,7 @@ export default function LaunchPreview() {
   const [notice, setNotice] = useState("");
   const [ready, setReady] = useState(false);
   const [replaceImport, setReplaceImport] = useState(false);
+  const [mcpCopied, setMcpCopied] = useState(false);
   const [urlError, setUrlError] = useState("");
   const currentUrl = useRef(importUrl);
   currentUrl.current = importUrl;
@@ -550,7 +552,7 @@ export default function LaunchPreview() {
       <main className="mx-auto max-w-4xl px-5 pb-20 pt-10 sm:px-8 sm:pt-14">
         <header>
           <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
-            Submit my app.
+            Submit my app
           </h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
             Add your app to Rocket for free. Start with AI-assisted details or
@@ -571,7 +573,7 @@ export default function LaunchPreview() {
           aria-label="AI-assisted app submission"
         >
           <label htmlFor="launch-url" className="text-sm font-semibold">
-            Your app website, store listing or Launch URL
+            Your app website or store listing URL
           </label>
           <div className="mt-2 flex flex-col gap-3 sm:flex-row">
             <input
@@ -635,31 +637,37 @@ export default function LaunchPreview() {
           aria-labelledby="mcp-submit-title"
           className="mt-4 rounded-2xl border border-border bg-card p-5 sm:p-6"
         >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 id="mcp-submit-title" className="text-sm font-semibold">
-                Submit via MCP
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Use an MCP-compatible AI client to prepare a private app draft.
-                Sign in to authorize a submission connection, then review the
-                details and images here before you publish. Your client cannot
-                publish the app for you.
-              </p>
-            </div>
-            <Link
-              to="/mcp/"
-              className={`${secondary} shrink-0 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#167ac6]`}
+          <h2 id="mcp-submit-title" className="text-lg font-semibold">
+            Rocket MCP
+          </h2>
+          <div className="mt-4 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-2">
+            <code className="min-w-0 select-all break-all text-sm text-foreground">
+              {ROCKET_MCP_ENDPOINT}
+            </code>
+            <button
+              type="button"
+              aria-label="Copy Rocket MCP server URL"
+              title={mcpCopied ? "Copied" : "Copy URL"}
+              className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#167ac6]"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(ROCKET_MCP_ENDPOINT);
+                  setMcpCopied(true);
+                } catch {
+                  setMcpCopied(false);
+                }
+              }}
             >
-              Set up Rocket MCP →
-            </Link>
+              <Copy className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
-          <p className="mt-4 text-xs font-semibold text-muted-foreground">
-            MCP server URL
+          <p className="mt-4 text-sm text-muted-foreground">
+            Submit from your AI assistant.{" "}
+            <Link to="/mcp/" className="font-semibold text-foreground underline underline-offset-2 hover:text-[#167ac6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#167ac6]">
+              How to set it up
+            </Link>
           </p>
-          <code className="mt-1 block select-all break-all text-xs text-foreground">
-            {ROCKET_MCP_ENDPOINT}
-          </code>
+          {mcpCopied && <span role="status" className="sr-only">MCP server URL copied</span>}
         </section>
         {error && (
           <div

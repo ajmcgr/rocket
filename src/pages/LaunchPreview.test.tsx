@@ -42,7 +42,7 @@ const mount = async () => {
       <LaunchPreview />
     </MemoryRouter>,
   );
-  await screen.findByText("Submit my app.");
+  await screen.findByText("Submit my app");
   return result;
 };
 describe("Rocket app submission", () => {
@@ -62,7 +62,7 @@ describe("Rocket app submission", () => {
     const claim = screen.getByRole("region", {
       name: "Already listed on Rocket?",
     });
-    const mcp = screen.getByRole("region", { name: "Submit via MCP" });
+    const mcp = screen.getByRole("region", { name: "Rocket MCP" });
     expect(
       screen
         .getByRole("link", { name: "Find & Claim Your App →" })
