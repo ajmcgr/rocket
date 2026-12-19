@@ -558,26 +558,6 @@ export default function LaunchPreview() {
             publish—no launch date or queue.
           </p>
         </header>
-        <section
-          aria-labelledby="find-claim-title"
-          className="mt-6 flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
-        >
-          <div>
-            <h2 id="find-claim-title" className="text-sm font-semibold">
-              Already listed on Rocket?
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Search for your app and claim ownership to manage your listing,
-              build your developer reputation and unlock more features.
-            </p>
-          </div>
-          <Link
-            to="/discover?view=all"
-            className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-[#167ac6] hover:underline"
-          >
-            Find &amp; Claim Your App →
-          </Link>
-        </section>
         <AlertDialog open={replaceImport} onOpenChange={setReplaceImport}>
           <AlertDialogContent className="text-foreground">
             <AlertDialogHeader><AlertDialogTitle>Replace current draft?</AlertDialogTitle>
@@ -630,6 +610,26 @@ export default function LaunchPreview() {
             AI-assisted import reads public website and store metadata. Review every field
             before publishing. Importing never verifies ownership.
           </p>
+        </section>
+        <section
+          aria-labelledby="find-claim-title"
+          className="mt-4 flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+        >
+          <div>
+            <h2 id="find-claim-title" className="text-sm font-semibold">
+              Already listed on Rocket?
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Search for your app and claim ownership to manage your listing,
+              build your developer reputation and unlock more features.
+            </p>
+          </div>
+          <Link
+            to="/discover?view=all"
+            className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-[#167ac6] hover:underline"
+          >
+            Find &amp; Claim Your App →
+          </Link>
         </section>
         <section
           aria-labelledby="mcp-submit-title"
