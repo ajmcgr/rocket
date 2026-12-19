@@ -7,6 +7,7 @@ import SiteHeader from "@/components/SiteHeader";
 import AppLogo from "@/components/AppLogo";
 import { track, trackValuationOnce } from "@/lib/analytics";
 import { APP_CATEGORIES } from "@/lib/appCategories";
+import { ROCKET_MCP_ENDPOINT } from "@/lib/mcp/setup";
 import {
   emptySubmission,
   submissionSlug,
@@ -632,6 +633,36 @@ export default function LaunchPreview() {
             AI-assisted import reads public website and store metadata. Review every field
             before publishing. Importing never verifies ownership.
           </p>
+        </section>
+        <section
+          aria-labelledby="mcp-submit-title"
+          className="mt-4 rounded-2xl border border-border bg-card p-5 sm:p-6"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 id="mcp-submit-title" className="text-sm font-semibold">
+                Submit via MCP
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Use an MCP-compatible AI client to prepare a private app draft.
+                Sign in to authorize a submission connection, then review the
+                details and images here before you publish. Your client cannot
+                publish the app for you.
+              </p>
+            </div>
+            <Link
+              to="/mcp/"
+              className={`${secondary} shrink-0 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#167ac6]`}
+            >
+              Set up Rocket MCP →
+            </Link>
+          </div>
+          <p className="mt-4 text-xs font-semibold text-muted-foreground">
+            MCP server URL
+          </p>
+          <code className="mt-1 block select-all break-all text-xs text-foreground">
+            {ROCKET_MCP_ENDPOINT}
+          </code>
         </section>
         {error && (
           <div
