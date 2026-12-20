@@ -28,8 +28,8 @@ export default function Home({ data }: { data: Promise<HomeData> }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org",
         "@graph": [
-          { "@type": "Organization", "@id": "https://tryrocket.ai/#organization", name: "Rocket", url: "https://tryrocket.ai/", logo: "https://tryrocket.ai/favicon.png" },
-          { "@type": "WebSite", "@id": "https://tryrocket.ai/#website", name: "Rocket", url: "https://tryrocket.ai/", publisher: { "@id": "https://tryrocket.ai/#organization" } },
+          { "@type": "Organization", "@id": "https://tryrocket.ai/#organization", name: "Rocket", url: "https://tryrocket.ai/", logo: "https://tryrocket.ai/favicon.png", slogan: "The open app platform for builders" },
+          { "@type": "WebSite", "@id": "https://tryrocket.ai/#website", name: "Rocket", url: "https://tryrocket.ai/", description: "Discover new apps, showcase what you build, grow your developer reputation, and buy and sell software on Rocket.", publisher: { "@id": "https://tryrocket.ai/#organization" } },
         ],
       }) }} />
       <SiteHeader />
@@ -37,10 +37,10 @@ export default function Home({ data }: { data: Promise<HomeData> }) {
         {!user && (
           <section className="flex min-w-0 flex-col items-center justify-center py-6 text-center lg:py-10">
             <h1 className="mx-auto max-w-2xl text-[clamp(2.7rem,4.7vw,5.1rem)] font-bold leading-[.98] tracking-[-.06em] text-neutral-950">
-              The open app platform.
+              Discover, buy and sell apps.
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-neutral-600 sm:text-lg">
-              Discover, buy and sell apps.
+              The open app platform for builders. Showcase your apps, grow your developer reputation and monetize what you build.
             </p>
             <form
               onSubmit={search}

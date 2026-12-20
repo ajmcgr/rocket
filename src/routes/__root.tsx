@@ -24,9 +24,9 @@ import { earlyOutboundTrackingScript } from "@/lib/earlyOutboundTracking";
 // throw unhandled rejections unrelated to the app; swallow those before hydration.
 const extensionErrorSuppression = `(function(){var isExt=function(r){var t=((r&&r.stack)||"")+" "+((r&&r.message)||String(r||""));return /chrome-extension:\\/\\/|moz-extension:\\/\\/|safari-web-extension:\\/\\/|MetaMask/i.test(t)};window.addEventListener("unhandledrejection",function(e){if(isExt(e.reason))e.preventDefault()});window.addEventListener("error",function(e){if(isExt(e.error)||/-extension:\\/\\//.test(e.filename||""))e.preventDefault()});})();`;
 
-const SITE_TITLE = "Rocket — The open app platform";
+const SITE_TITLE = "Rocket | Discover, Buy and Sell Apps";
 const SITE_DESCRIPTION =
-  "Discover apps. Grow your own.";
+  "Discover new apps, showcase what you build, grow your developer reputation, and buy and sell software on Rocket.";
 const SOCIAL_IMAGE = "https://tryrocket.ai/og-rocket-official-20261014.png";
 type GoogleTranslateWindow = Window & {
   googleTranslateElementInit?: () => void;
@@ -65,7 +65,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:title", content: SITE_TITLE },
         { property: "og:description", content: SITE_DESCRIPTION },
         { property: "og:image", content: SOCIAL_IMAGE },
-        { property: "og:image:alt", content: "Rocket — The open app platform" },
+        { property: "og:image:alt", content: "Rocket, the open app platform for builders" },
         { property: "og:image:width", content: "1731" },
         { property: "og:image:height", content: "909" },
         { name: "twitter:card", content: "summary_large_image" },
@@ -73,7 +73,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "twitter:title", content: SITE_TITLE },
         { name: "twitter:description", content: SITE_DESCRIPTION },
         { name: "twitter:image", content: SOCIAL_IMAGE },
-        { name: "twitter:image:alt", content: "Rocket — The open app platform" },
+        { name: "twitter:image:alt", content: "Rocket, the open app platform for builders" },
       ],
       links: [
         { rel: "stylesheet", href: appCss },
