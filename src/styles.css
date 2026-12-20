@@ -164,6 +164,18 @@ html:not(.dark) .rocket-mcp-page {
   color-scheme: light;
 }
 
+/* /submit is route-split, so its page CSS can arrive after the first paint.
+   Set its light tokens in the initial stylesheet to honor a saved light theme. */
+html:not(.dark) .rocket-submission-page {
+  --background: #f7f9fb;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --border: #e5e7eb;
+  --muted-foreground: #62676d;
+  color-scheme: light;
+}
+
 /* Match action corners to the header's rounded-lg controls. Keep icon-only
    buttons, selection controls, and full-card links in their intended shapes. */
 button:not([aria-label]):not([role="switch"]):not([role="radio"]):not([role="checkbox"]),
