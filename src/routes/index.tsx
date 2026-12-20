@@ -7,11 +7,11 @@ export const Route = createFileRoute("/")({
   loader: () => ({ merchandising: loadHomeMerchandising() }),
   head: () => ({
     meta: [
-      { title: "Rocket — The open app platform" },
+      { title: "Rocket | Discover, Buy and Sell Apps" },
       {
         name: "description",
         content:
-          "Discover apps. Grow your own.",
+          "Discover new apps, showcase what you build, grow your developer reputation, and buy and sell software on Rocket.",
       },
     ],
     links: [{ rel: "canonical", href: "https://tryrocket.ai/" }],
