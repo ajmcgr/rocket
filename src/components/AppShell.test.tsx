@@ -38,7 +38,6 @@ vi.mock("./NotificationsBell", () => ({
 vi.mock("./WorkspaceSwitcher", () => ({
   default: () => <button>Personal workspace</button>,
 }));
-vi.mock("./ShareExportModal", () => ({ default: () => null }));
 vi.mock("@/lib/router-compat", async (original) => ({
   ...(await original<any>()),
   Outlet: () => <EditorControls />,
@@ -144,7 +143,7 @@ it("preserves editor header controls and restores site search when leaving the e
   expect(screen.queryByRole("button", { name: "File" })).toBeNull();
 });
 
-it("keeps workspace selection in the account menu and header actions separate", async () => {
+it("keeps workspace selection in the account menu and notifications in the header", async () => {
   render(
     <MemoryRouter initialEntries={["/create"]}>
       <AppShell />
@@ -162,9 +161,5 @@ it("keeps workspace selection in the account menu and header actions separate", 
   expect(
     screen.getByRole("button", { name: "Notifications", hidden: true }),
   ).toBeTruthy();
-  const share = screen.getByRole("button", {
-    name: "Share Rocket",
-    hidden: true,
-  });
-  expect(share.textContent).toBe("");
+  expect(screen.queryByRole("button", { name: "Share Rocket", hidden: true })).toBeNull();
 });
