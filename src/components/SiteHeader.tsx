@@ -1,6 +1,4 @@
 import {
-  lazy,
-  Suspense,
   useEffect,
   useState,
   type FormEvent,
@@ -27,7 +25,6 @@ import {
   MessageCircle,
   Handshake,
   CreditCard,
-  Share2,
   Tag,
 } from "lucide-react";
 import {
@@ -53,20 +50,11 @@ import { MobilePrimaryNav, PublicMobileNav } from "./PrimaryNav";
 import ThemeToggle from "./ThemeToggle";
 import WorkspaceSwitcher from "./WorkspaceSwitcher";
 import NotificationsBell from "./NotificationsBell";
-import HeaderShareBoundary from "./HeaderShareBoundary";
-const ShareExportModal = lazy(() => import("./ShareExportModal"));
 import LanguageSelector from "./LanguageSelector";
 import MobileHeaderMenu from "./MobileHeaderMenu";
 import { recordDiscoverySearch } from "@/lib/discoveryTracking";
 import { createNavigationItems } from "@/lib/createNavigation";
 import { supabase } from "@/integrations/supabase/client";
-
-const siteShareUrl = () => {
-  const url = new URL("/", typeof window !== "undefined" ? window.location.origin : "https://tryrocket.ai");
-  url.searchParams.set("utm_source", "rocket_share");
-  url.searchParams.set("utm_content", "official_card_20261014");
-  return url.toString();
-};
 
 const sections: { heading: string; items: NavItem[] }[] = [
   {
@@ -131,7 +119,6 @@ export default function SiteHeader({
   headerCenter,
   headerActions,
 }: SiteHeaderProps = {}) {
-  const [shareOpen, setShareOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [sidebarCompact, setSidebarCompact] = useState(false);
   const [avatarImageLoaded, setAvatarImageLoaded] = useState(false);
@@ -444,14 +431,6 @@ export default function SiteHeader({
                 >
                   <NotificationsBell />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShareOpen(true)}
-                  aria-label="Share Rocket"
-                  className="hidden h-10 w-10 items-center justify-center rounded-lg text-neutral-700 hover:bg-neutral-100 2xl:inline-flex"
-                >
-                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
               </>
             )}
             {loading ? (
@@ -526,18 +505,6 @@ export default function SiteHeader({
           </div>
         </div>
       </header>
-      {shareOpen && (
-        <HeaderShareBoundary onClose={() => setShareOpen(false)} url={siteShareUrl()}>
-          <Suspense fallback={null}>
-            <ShareExportModal
-              open={shareOpen}
-              onOpenChange={setShareOpen}
-              asset={{ id: "site", title: "The open app platform." }}
-              onCreateShareLink={async () => siteShareUrl()}
-            />
-          </Suspense>
-        </HeaderShareBoundary>
-      )}
       {user ? <MobilePrimaryNav /> : <PublicMobileNav />}
     </>
   );
