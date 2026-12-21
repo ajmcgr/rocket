@@ -81,9 +81,11 @@ export default function Home({ data, stats }: { data: Promise<HomeData>; stats: 
             </div>
           </section>
         )}
-        <Suspense fallback={null}>
-          <Await promise={stats}>{(resolved) => resolved && <HomeStats stats={resolved} />}</Await>
-        </Suspense>
+        {!user && (
+          <Suspense fallback={null}>
+            <Await promise={stats}>{(resolved) => resolved && <HomeStats stats={resolved} />}</Await>
+          </Suspense>
+        )}
         <Suspense
           fallback={
             <div
