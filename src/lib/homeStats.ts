@@ -13,8 +13,10 @@ const fields = ["discoverable_apps", "app_page_views", "searches", "new_apps", "
 
 export async function loadHomeStats(): Promise<HomeStats | null> {
   try {
-    const rpc = supabase.rpc as unknown as (name: string) => Promise<{ data: unknown; error: unknown }>;
-    const { data, error } = await rpc("rocket_public_homepage_stats");
+    const client = supabase as unknown as {
+      rpc: (name: string) => Promise<{ data: unknown; error: unknown }>;
+    };
+    const { data, error } = await client.rpc("rocket_public_homepage_stats");
     if (error || !data || typeof data !== "object") return null;
     const result = data as Record<string, unknown>;
     if (result.period_days !== 30 || fields.some((field) => {
