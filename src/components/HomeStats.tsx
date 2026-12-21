@@ -13,8 +13,7 @@ export default function HomeStats({ stats }: { stats: Stats }) {
     <section aria-labelledby="home-stats-heading" className="mt-6 border-y border-neutral-200/80 py-4 sm:mt-8 dark:border-white/10">
       <div className="lg:flex lg:items-center lg:gap-8">
         <div className="shrink-0 lg:w-40">
-          <h2 id="home-stats-heading" className="text-sm font-semibold tracking-tight text-neutral-950 dark:text-white">Rocket at a glance</h2>
-          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">Catalog and 30-day activity</p>
+          <h2 id="home-stats-heading" className="text-sm font-semibold tracking-tight text-neutral-950 dark:text-white">Last 30 Days</h2>
         </div>
         <dl className="mt-4 grid flex-1 grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3 lg:mt-0 lg:grid-cols-5">
           {items.map(({ label, value }) => (
