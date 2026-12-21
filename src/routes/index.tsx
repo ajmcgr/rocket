@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import Home from "@/pages/Home";
 import { loadHomeMerchandising } from "@/lib/homeMerchandising";
+import { loadHomeStats } from "@/lib/homeStats";
 
 export const Route = createFileRoute("/")({
   // Stream the hero immediately; public shelves must not block the page shell.
-  loader: () => ({ merchandising: loadHomeMerchandising() }),
+  loader: () => ({ merchandising: loadHomeMerchandising(), stats: loadHomeStats() }),
   head: () => ({
     meta: [
       { title: "Rocket | Discover, Buy and Sell Apps" },
@@ -16,5 +17,8 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: "https://tryrocket.ai/" }],
   }),
-  component: () => <Home data={Route.useLoaderData().merchandising} />,
+  component: () => {
+    const { merchandising, stats } = Route.useLoaderData();
+    return <Home data={merchandising} stats={stats} />;
+  },
 });
