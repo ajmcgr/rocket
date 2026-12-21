@@ -3,15 +3,17 @@ import { Await } from "@tanstack/react-router";
 import { Link, useNavigate } from "@/lib/router-compat";
 import SiteHeader from "@/components/SiteHeader";
 import HomeMerchandising from "@/components/HomeMerchandising";
+import HomeStats from "@/components/HomeStats";
 import HomeStory from "@/components/HomeStory";
 import FeaturedAdRows from "@/components/FeaturedAdRows";
 import type { HomeMerchandising as HomeData } from "@/lib/homeMerchandising";
+import type { HomeStats as Stats } from "@/lib/homeStats";
 import { recordDiscoverySearch, recordDiscoverySurfaceView } from "@/lib/discoveryTracking";
 import { track } from "@/lib/analytics";
 import { sellerAttribution } from "@/lib/sellerAttribution";
 import { useAuth } from "@/contexts/AuthContext";
 
-export default function Home({ data }: { data: Promise<HomeData> }) {
+export default function Home({ data, stats }: { data: Promise<HomeData>; stats: Promise<Stats | null> }) {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -79,6 +81,9 @@ export default function Home({ data }: { data: Promise<HomeData> }) {
             </div>
           </section>
         )}
+        <Suspense fallback={null}>
+          <Await promise={stats}>{(resolved) => resolved && <HomeStats stats={resolved} />}</Await>
+        </Suspense>
         <Suspense
           fallback={
             <div
