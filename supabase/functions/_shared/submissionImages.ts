@@ -21,7 +21,7 @@ export function submissionImageSource(
 
   if (storageOrigins.includes(image.origin)) {
     const match = image.pathname.match(
-      /^\/storage\/v1\/object\/public\/rocket-images\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/app-submissions\/[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/i,
+      /^\/storage\/v1\/object\/public\/rocket-images\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/i,
     );
     if (!match || (ownerId && match[1].toLowerCase() !== ownerId.toLowerCase()))
       throw new Error("Upload this image to Rocket from your account");

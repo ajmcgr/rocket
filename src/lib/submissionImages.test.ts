@@ -24,6 +24,10 @@ describe("submission image sources", () => {
   it("accepts Rocket uploads from both the custom and canonical API domains", () => {
     for (const origin of origins)
       expect(submissionImageSource(upload(origin), website, origins, owner)).toBe("upload");
+    expect(submissionImageSource(
+      `${origins[1]}/storage/v1/object/public/rocket-images/${owner}/brand/logo.webp`,
+      website, origins, owner,
+    )).toBe("upload");
   });
 
   it("checks the uploading account at publication while allowing an anonymous preview", () => {
@@ -40,7 +44,7 @@ describe("submission image sources", () => {
       "http://app.example.org/logo.png",
       upload("https://other.supabase.co"),
       `${origins[1]}/storage/v1/object/public/other-bucket/${owner}/app-submissions/logo.png`,
-      `${origins[1]}/storage/v1/object/public/rocket-images/${owner}/other/logo.png`,
+      `${origins[1]}/storage/v1/object/public/rocket-images/${owner}/brand/logo.svg`,
     ]) expect(() => submissionImageSource(url, website, origins, owner)).toThrow();
   });
 });
