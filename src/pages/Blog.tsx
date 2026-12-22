@@ -82,14 +82,6 @@ const Blog = () => {
             Practical thinking on launching, growing, monetizing, and branding
             software you build yourself.
           </p>
-          <div className="mt-6 flex flex-wrap gap-4 text-sm font-semibold">
-            <Link to="/discover" className="text-[#075985] hover:underline">
-              Explore apps →
-            </Link>
-            <Link to="/submit" className="text-[#075985] hover:underline">
-              Submit my app →
-            </Link>
-          </div>
         </header>
 
         {/* Search + categories */}
