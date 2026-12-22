@@ -61,6 +61,7 @@ export type AnalyticsEvent =
   | "launch_url_submitted"
   | "launch_existing_app_resolved"
   | "launch_new_app_created"
+  | "launch_submission_failed"
   | "app_claim_started"
   | "claim_started"
   | "claim_verified"

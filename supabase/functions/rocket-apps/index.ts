@@ -14,9 +14,11 @@ import {
 import { APP_CATEGORIES } from "../_shared/appCategories.ts";
 import { submissionCategory, submissionMedia, suggestedSubmissionCategory } from "../_shared/submissionImport.ts";
 import { validateAgentIntegrations } from "../_shared/agentIntegrations.ts";
+import { submissionImageSource, submissionStorageOrigins } from "../_shared/submissionImages.ts";
 import { appleStoreApp, googlePlayApp, storeListing, storeImageUrl, storeSubmissionMedia, type StoreApp, type StoreListing } from "../_shared/storeListings.ts";
 
 const origin = Deno.env.get("SUPABASE_URL")!;
+const storageOrigins = submissionStorageOrigins(origin);
 const admin = createClient(origin, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const auth = createClient(origin, Deno.env.get("SUPABASE_ANON_KEY")!);
 const cors = {
@@ -474,14 +476,8 @@ async function preview(req: Request, body: Record<string, unknown>) {
     const candidate = details?.logo_url || text(body.logo_url, 2048);
     if (candidate) {
       const logo = parsePublicUrl(candidate);
-      if (
-        logo.hostname !== parsed.hostname &&
-        !storeMedia?.allowed_urls.includes(candidate) &&
-        !candidate.startsWith(
-          `${origin}/storage/v1/object/public/rocket-images/`,
-        )
-      )
-        throw new Error("Logo must come from the app website");
+      if (!storeMedia?.allowed_urls.includes(candidate))
+        submissionImageSource(candidate, websiteUrl, storageOrigins);
       logoUrl = logo.toString();
     }
   } else {
@@ -766,33 +762,22 @@ async function consumePreview(userId: string, token: string, publish = false) {
         store_media_urls?: string[];
       };
       const details = validateSubmission(fields.details);
-      const websiteHost = parsePublicUrl(fields.website_url).hostname.replace(
-        /^www\./,
-        "",
-      );
-      const uploadedPrefix = `${origin}/storage/v1/object/public/rocket-images/${userId}/`;
       const image = async (candidate: string) => {
         const url = parsePublicUrl(candidate);
-        const uploaded = candidate.startsWith(uploadedPrefix);
         const storeAsset = Boolean(fields.store_app && fields.store_media_urls?.includes(candidate)
           && storeImageUrl(candidate,fields.store_app.listing.type));
-        if (
-          url.protocol !== "https:" ||
-          (!uploaded && !storeAsset && url.hostname.replace(/^www\./, "") !== websiteHost)
-        )
-          throw new Error(
-            "Upload your images to Rocket or use HTTPS images from your app website",
-          );
+        const source = storeAsset ? "store" : submissionImageSource(
+          candidate, fields.website_url, storageOrigins, userId,
+        );
         const fetched = await fetchPublicBytes(url.toString(), 2_000_000);
         const final = parsePublicUrl(fetched.url);
         if (
           final.protocol !== "https:" ||
-          (uploaded
-            ? !fetched.url.startsWith(uploadedPrefix)
-            : storeAsset ? !storeImageUrl(final.toString(),fields.store_app!.listing.type)
-            : final.hostname.replace(/^www\./, "") !== websiteHost)
+          (source === "store"
+            ? !storeImageUrl(final.toString(), fields.store_app!.listing.type)
+            : submissionImageSource(final.toString(), fields.website_url, storageOrigins, userId) !== source)
         )
-          throw new Error("Image redirected outside the permitted website");
+          throw new Error("Image redirected outside its permitted source");
         const bytes = fetched.bytes;
         if (!(
           (bytes[0] === 137 &&
@@ -1105,9 +1090,11 @@ async function activationStatus(userId: string, appId: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let action = "unknown";
   try {
     const body = await req.json();
     if (!body || typeof body !== "object") throw new Error("Invalid request");
+    action = text(body.action, 40);
     if (body.action === "preview") return json(await preview(req, body));
     const user = await loggedIn(req);
     switch (body.action) {
@@ -1473,6 +1460,12 @@ Deno.serve(async (req) => {
     }
   } catch (error) {
     const message = (error as Error).message || "Request failed";
+    if (action === "preview" || action === "consume_preview") {
+      // Fixed categories make failures measurable without logging account IDs,
+      // app URLs, private draft fields, or image URLs.
+      const reason = /image|logo|upload|https/i.test(message) ? "image" : "other";
+      console.warn("rocket_app_submission_failed", { stage: action, reason });
+    }
     return json(
       { error: message },
       message === "Sign in to continue" ? 401 : 400,
