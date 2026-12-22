@@ -8,11 +8,13 @@ import * as ingestion from "../../supabase/functions/_shared/appIngestion";
 import * as submission from "../../supabase/functions/_shared/appSubmission";
 import * as imports from "../../supabase/functions/_shared/submissionImport";
 import * as stores from "../../supabase/functions/_shared/storeListings";
+import * as submissionImages from "../../supabase/functions/_shared/submissionImages";
 import { APP_CATEGORIES } from "../../supabase/functions/_shared/appCategories";
 const store = "https://apps.apple.com/gb/app/example/id12345";
 const cdn = "https://is1-ssl.mzstatic.com/";
+const userId = "11111111-1111-4111-8111-111111111111";
 const storage =
-  "https://test-project.supabase.co/storage/v1/object/public/rocket-images/alice/";
+  `https://test-project.supabase.co/storage/v1/object/public/rocket-images/${userId}/app-submissions/`;
 const details = () => ({
   ...submission.emptySubmission(),
   name: "Example",
@@ -160,6 +162,7 @@ function harness() {
       ...submission,
       ...imports,
       ...stores,
+      ...submissionImages,
       APP_CATEGORIES,
       fetchPublicBytes: fetch,
       hasGeminiKey: () => false,
@@ -168,7 +171,7 @@ function harness() {
         rpc,
         auth: {
           getUser: async (token: string) => ({
-            data: { user: token === "valid" ? { id: "alice" } : null },
+            data: { user: token === "valid" ? { id: userId } : null },
             error: null,
           }),
         },
@@ -262,7 +265,7 @@ describe("store submission Edge flow", () => {
     expect(h.rpc).toHaveBeenCalledWith(
       "resolve_store_app_submission",
       expect.objectContaining({
-        p_user_id: "alice",
+        p_user_id: userId,
         p_source_type: "apple_app_store",
         p_external_id: "12345",
         p_source_url: "https://apps.apple.com/app/id12345",
@@ -271,7 +274,7 @@ describe("store submission Edge flow", () => {
     expect(h.rpc).toHaveBeenCalledWith(
       "publish_new_app_submission",
       expect.objectContaining({
-        p_user_id: "alice",
+        p_user_id: userId,
         p_details: expect.objectContaining({
           name: "Example",
           platforms: ["ios"],
@@ -311,7 +314,7 @@ describe("store submission Edge flow", () => {
       publish: true,
     });
     expect(result.status).toBe(400);
-    expect(result.body.error).toMatch(/Upload your images/);
+    expect(result.body.error).toMatch(/HTTPS image/);
     expect(
       h.rpc.mock.calls.some(([n]) => n === "publish_new_app_submission"),
     ).toBe(false);

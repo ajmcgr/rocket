@@ -183,6 +183,7 @@ export default function LaunchPreview() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [draftStorageError, setDraftStorageError] = useState(false);
   const [ready, setReady] = useState(false);
   const [replaceImport, setReplaceImport] = useState(false);
   const [mcpCopied, setMcpCopied] = useState(false);
@@ -228,17 +229,23 @@ export default function LaunchPreview() {
         setPreview(pending);
       else sessionStorage.removeItem(STORAGE_KEY);
     } catch {
-      sessionStorage.removeItem(DRAFT_KEY);
-      sessionStorage.removeItem(STORAGE_KEY);
+      try {
+        sessionStorage.removeItem(DRAFT_KEY);
+        sessionStorage.removeItem(STORAGE_KEY);
+      } catch { setDraftStorageError(true); }
     }
     setReady(true);
   }, []);
   useEffect(() => {
-    if (ready)
-      sessionStorage.setItem(
-        DRAFT_KEY,
-        JSON.stringify({ url, importUrl, details, step, editing }),
-      );
+    if (ready) {
+      try {
+        sessionStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({ url, importUrl, details, step, editing }),
+        );
+        setDraftStorageError(false);
+      } catch { setDraftStorageError(true); }
+    }
   }, [ready, url, importUrl, details, step, editing]);
   useEffect(() => {
     if (!ready || authLoading || mcpDraftLoaded.current) return;
@@ -280,7 +287,8 @@ export default function LaunchPreview() {
       if (currentUrl.current !== requestedUrl || currentDraft.current !== draftSnapshot) throw new Error("The draft changed while importing. Import again when you are ready; your edits have been kept.");
       setPreview(result);
       setUrlError("");
-      sessionStorage.removeItem(STORAGE_KEY);
+      try { sessionStorage.removeItem(STORAGE_KEY); }
+      catch { /* Imported details remain available in this tab. */ }
       if (result.outcome === "new") {
         setUrl(result.app.website_url);
         setImportUrl(result.app.website_url);
@@ -335,14 +343,17 @@ export default function LaunchPreview() {
         throw new Error(
           "This listing needs an identity review. No public app was created.",
         );
-      sessionStorage.removeItem(STORAGE_KEY);
-      sessionStorage.removeItem(DRAFT_KEY);
+      try {
+        sessionStorage.removeItem(STORAGE_KEY);
+        sessionStorage.removeItem(DRAFT_KEY);
+      } catch { /* Publication already succeeded; browser storage is optional. */ }
       if (result.existing || result.result?.outcome === "existing") {
         track("launch_existing_app_resolved", { app_id: result.app_id });
         navigate(`/apps/add?app=${encodeURIComponent(result.app_id)}`);
         return;
       }
-      sessionStorage.setItem("rocket:just-published", result.app_id);
+      try { sessionStorage.setItem("rocket:just-published", result.app_id); }
+      catch { /* Publication already succeeded. */ }
       if (mcpDraftId.current) {
         // This records an actual publication only after the normal Rocket flow succeeds.
         await supabase.functions.invoke("rocket-mcp-account", { body: {
@@ -351,13 +362,17 @@ export default function LaunchPreview() {
       }
       track("launch_new_app_created", { app_id: result.app_id,
         ...(mcpDraftId.current ? { source: "rocket_mcp" } : {}) });
-      if (sessionStorage.getItem("rocket:sell-journey") === "1")
-        trackValuationOnce("valuation_app_submitted", result.app_id, { app_id: result.app_id });
+      try {
+        if (sessionStorage.getItem("rocket:sell-journey") === "1")
+          trackValuationOnce("valuation_app_submitted", result.app_id, { app_id: result.app_id });
+      } catch { /* Analytics must not change the publication result. */ }
       navigate(`/apps/${encodeURIComponent(result.slug || result.app_id)}`);
     } catch (cause) {
       consuming.current = false;
+      const message = cause instanceof Error ? cause.message : "";
+      track("launch_submission_failed", { stage: "publish", reason: /image|logo|upload|https/i.test(message) ? "image" : "other" });
       setError(
-        (cause as Error).message ||
+        message ||
           "Could not publish your app. Your draft is saved.",
       );
     } finally {
@@ -394,17 +409,23 @@ export default function LaunchPreview() {
         return;
       }
       if (!user) {
-        sessionStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ ...candidate, publishAfterAuth: true }),
-        );
+        try {
+          sessionStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ ...candidate, publishAfterAuth: true }),
+          );
+        } catch {
+          throw new Error("Your browser blocked draft storage. Allow site storage or sign in before publishing.");
+        }
         navigate(`/login?next=${encodeURIComponent("/submit")}`);
         return;
       }
       await consume(candidate);
     } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "";
+      track("launch_submission_failed", { stage: "preview", reason: /image|logo|upload|https/i.test(message) ? "image" : "other" });
       setError(
-        (cause as Error).message ||
+        message ||
           "Could not publish your app. Your draft is saved.",
       );
     } finally {
@@ -689,6 +710,11 @@ export default function LaunchPreview() {
               Edit manually
             </button>
           </div>
+        )}
+        {draftStorageError && (
+          <p role="alert" className="mt-5 text-sm text-red-700 dark:text-red-300">
+            This browser is blocking draft storage. Keep this tab open or allow site storage before leaving.
+          </p>
         )}
         {notice && (
           <p role="status" className="mt-5 text-sm text-muted-foreground">
@@ -1059,11 +1085,16 @@ export default function LaunchPreview() {
                   type="button"
                   className={secondary}
                   disabled={busy}
-                  onClick={() =>
-                    setNotice(
-                      "Draft saved in this browser tab. You can return to /submit to continue.",
-                    )
-                  }
+                  onClick={() => {
+                    try {
+                      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ url, importUrl, details, step, editing }));
+                      setDraftStorageError(false);
+                      setNotice("Draft saved in this browser tab. You can return to /submit to continue.");
+                    } catch {
+                      setDraftStorageError(true);
+                      setNotice("");
+                    }
+                  }}
                 >
                   Save draft
                 </button>
