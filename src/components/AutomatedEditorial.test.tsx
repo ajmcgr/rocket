@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "@/test/MemoryRouter";
 import AutomatedEditorial from "./AutomatedEditorial";
@@ -22,7 +28,7 @@ const app = {
 } as any;
 
 describe("automated homepage editorial", () => {
-  it("renders a real screenshot and an attributable app link", () => {
+  it("renders a real screenshot and an attributable app link", async () => {
     render(
       <MemoryRouter>
         <AutomatedEditorial
@@ -42,7 +48,7 @@ describe("automated homepage editorial", () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByText("App of the Day")).toBeTruthy();
+    expect(await screen.findByText("App of the Day")).toBeTruthy();
     expect(
       screen
         .getByRole("img", { name: "Example App app screenshot" })
@@ -58,7 +64,7 @@ describe("automated homepage editorial", () => {
       app_id: "app-1",
     });
   });
-  it("keeps a usable logo and CTA when a screenshot fails", () => {
+  it("keeps a usable logo and CTA when a screenshot fails", async () => {
     render(
       <MemoryRouter>
         <AutomatedEditorial
@@ -79,11 +85,13 @@ describe("automated homepage editorial", () => {
       </MemoryRouter>,
     );
     fireEvent.error(
-      screen.getByRole("img", { name: "Example App app screenshot" }),
+      await screen.findByRole("img", { name: "Example App app screenshot" }),
     );
-    expect(
-      screen.queryByRole("img", { name: "Example App app screenshot" }),
-    ).toBeNull();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("img", { name: "Example App app screenshot" }),
+      ).toBeNull(),
+    );
     expect(
       screen.getByRole("link", { name: /View sale listing/ }),
     ).toBeTruthy();

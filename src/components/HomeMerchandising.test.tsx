@@ -179,6 +179,7 @@ describe("homepage section gates", () => {
         [...view.container.querySelectorAll("h2")].map((h) => h.textContent),
       ).toEqual([
         "Top Ranked",
+        "Sponsored Spotlight",
         "Our picks",
         "New & Noteworthy",
         "Rising",
