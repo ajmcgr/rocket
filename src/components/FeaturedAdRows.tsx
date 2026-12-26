@@ -10,18 +10,23 @@ import {
 } from "@/lib/featuredAds";
 import AppLogo from "./AppLogo";
 import SponsoredAdSkeleton from "./SponsoredAdSkeleton";
+import { loadAppMedia, optimizedMediaUrl, type PublicAppMedia } from "@/lib/appMedia";
 
 function FeaturedCard({
   placement,
   slotId,
   surface,
   reserved,
+  media,
 }: {
   placement?: FeaturedPlacement;
   slotId: string;
   surface: "homepage" | "footer";
   reserved?: boolean;
+  media?: PublicAppMedia[];
 }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const screenshot = media?.find((row) => row.media_type === "screenshot");
   const element = useRef<HTMLElement>(null);
   useEffect(() => {
     if (
@@ -123,8 +128,12 @@ function FeaturedCard({
   return (
     <article
       ref={element}
-      className="flex min-h-36 flex-col justify-between rounded-2xl border border-sky-200 bg-white p-5 dark:border-sky-900 dark:bg-neutral-950"
+      className="flex min-h-36 flex-col justify-between overflow-hidden rounded-2xl border border-sky-200 bg-white dark:border-sky-900 dark:bg-neutral-950"
     >
+      {screenshot && !imageFailed && <img src={optimizedMediaUrl(screenshot.source_url, 800, 400, "cover")}
+        alt={`${placement.app.name} app screenshot`} loading="lazy" decoding="async"
+        onError={() => setImageFailed(true)} className="aspect-[2/1] w-full object-cover" />}
+      <div className="p-5">
       <span className="rocket-sponsored-label self-start rounded-full bg-sky-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-sky-800">
         Sponsored
       </span>
@@ -184,6 +193,7 @@ function FeaturedCard({
           )}
         </div>
       </div>
+      </div>
     </article>
   );
 }
@@ -199,6 +209,7 @@ export default function FeaturedAdRows({
 }) {
   const [placements, setPlacements] = useState<FeaturedPlacement[]>([]);
   const [occupiedSlotIds, setOccupiedSlotIds] = useState<string[]>([]);
+  const [media, setMedia] = useState<Map<string, PublicAppMedia[]>>(new Map());
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -211,6 +222,9 @@ export default function FeaturedAdRows({
           setPlacements(result.placements);
           setOccupiedSlotIds(result.occupiedSlotIds);
           setStatus("ready");
+          void loadAppMedia(result.placements.map((item) => item.app.id), false)
+            .then((rows) => { if (active) setMedia(rows); })
+            .catch(() => undefined);
         }
       })
       .catch(() => {
@@ -250,6 +264,10 @@ export default function FeaturedAdRows({
       }
     >
       <div className={surface === "footer" ? "mx-auto max-w-6xl" : ""}>
+        {surface === "homepage" && slots?.[0] === 1 && <div className="mb-5">
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Sponsored Spotlight</h2>
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Featured App placements on Rocket.</p>
+        </div>}
         {surface === "footer" && (
           <h2 className="mb-5 text-lg font-bold">Sponsored apps</h2>
         )}
@@ -262,6 +280,7 @@ export default function FeaturedAdRows({
                 slotId={slotId}
                 surface={surface}
                 reserved={reserved}
+                media={placement ? media.get(placement.app.id) : undefined}
               />
             ) : status === "loading" ? (
               <SponsoredAdSkeleton key={`${surface}-${slotId}`} />

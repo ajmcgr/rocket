@@ -23,6 +23,7 @@ import CollectionCard from "./CollectionCard";
 import type { Collection } from "@/lib/collections";
 import { categoryGradients } from "@/lib/categoryCardStyles";
 import FeaturedAdRows from "./FeaturedAdRows";
+import AutomatedEditorial from "./AutomatedEditorial";
 
 function Heading({
   id,
@@ -94,6 +95,7 @@ export default function HomeMerchandising({ data }: { data: HomeData }) {
   );
   return (
     <>
+      <AutomatedEditorial features={data.editorial} media={data.media} />
       {data.top.length > 0 && (
         <section className="mt-6 sm:mt-8" aria-labelledby="home-top">
           <Heading

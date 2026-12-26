@@ -26,7 +26,12 @@ export type ShelfItem = {
   evidence?: HomeEvidence;
 };
 export type EditorialShelf = { name: string; items: ShelfItem[] };
+export type AutomatedFeature = {
+  placement: string;
+  app: HomeApp;
+};
 export type HomeMerchandising = {
+  editorial: AutomatedFeature[];
   picks: ShelfItem[];
   rising: ShelfItem[];
   fresh: ShelfItem[];
@@ -38,6 +43,7 @@ export type HomeMerchandising = {
   media: Record<string, PublicAppMedia[]>;
 };
 export const emptyMerchandising = (): HomeMerchandising => ({
+  editorial: [],
   picks: [],
   rising: [],
   fresh: [],
@@ -177,6 +183,7 @@ export function composeHome(input: {
       shelves.set(name, rows);
     }
   return {
+    editorial: [],
     picks: picks
       .sort(
         (a, b) =>
@@ -215,6 +222,7 @@ export async function loadHomeMerchandising({
     request: PromiseLike<{ data: T[] | null; error?: unknown }>,
   ) => optionalRows(request, strict);
   const [
+    editorialRows,
     picks,
     rising,
     fresh,
@@ -223,6 +231,15 @@ export async function loadHomeMerchandising({
     categories,
     communityCollections,
   ] = await Promise.all([
+    readRows(
+      (supabase as any)
+        .from("public_rocket_editorial_daily")
+        .select("feature_day,placement,app_id")
+        .order("placement") as PromiseLike<{
+        data: Array<{ placement: string; app_id: string }> | null;
+        error?: unknown;
+      }>,
+    ),
     readRows(picksQuery()),
     readRows(risingQuery()),
     readRows(
@@ -259,10 +276,12 @@ export async function loadHomeMerchandising({
   ]);
   const ids = [
     ...new Set(
-      [...picks, ...rising, ...rankings, ...evidence].map((row) => row.app_id),
+      [...editorialRows, ...picks, ...rising, ...rankings, ...evidence].map(
+        (row) => row.app_id,
+      ),
     ),
   ];
-  const [apps, media] = await Promise.all([
+  const [apps, media, editorialMedia] = await Promise.all([
     ids.length
       ? readRows(
           supabase.from("public_discoverable_apps").select("*").in("id", ids),
@@ -281,7 +300,14 @@ export async function loadHomeMerchandising({
       if (strict) throw error;
       return new Map<string, PublicAppMedia[]>();
     }),
+    loadAppMedia(
+      editorialRows.map((row) => row.app_id),
+      false,
+      strict,
+    ),
   ]);
+  for (const [id, rows] of editorialMedia) media.set(id, rows);
+  const appById = new Map([...apps, ...fresh].map((app) => [app.id, app]));
   return {
     ...composeHome({
       apps: [...apps, ...fresh],
@@ -292,6 +318,10 @@ export async function loadHomeMerchandising({
       evidence,
       categories,
       media,
+    }),
+    editorial: editorialRows.flatMap((row) => {
+      const app = appById.get(row.app_id);
+      return app ? [{ placement: row.placement, app }] : [];
     }),
     publicCollections: communityCollections.slice(0, 6),
   };

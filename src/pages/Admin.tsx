@@ -16,6 +16,7 @@ import AdminAcquisitionReview from "@/components/AdminAcquisitionReview";
 import { type DealReport } from "@/components/AdminDealFees";
 import AdminEscrowAuthDiagnostic from "@/components/AdminEscrowAuthDiagnostic";
 import AdminAppDeletion from "@/components/AdminAppDeletion";
+import AdminEditorial from "@/components/AdminEditorial";
 import { money } from "@/lib/rocketDeals";
 
 type Section = "home" | "apps" | "metrics" | "ops" | "marketing" | "screenshots" | "outreach" | "developer-testing";
@@ -402,6 +403,7 @@ export default function Admin() {
     </>}
     {data && section === "apps" && <Panel title="Recent apps">{rows(data.apps).length ? <div className="rocket-admin-list">{rows(data.apps).map((row) => <article key={String(row.id)}><strong><Link to={appUrl(row)}>{String(row.name)}</Link> · {row.is_public ? "Public" : "Hidden"}</strong><p>{String(row.claim_state)} · {String(row.website_status || "Unchecked")} · {count(row.source_count)} sources</p><div className="rocket-admin-actions"><button disabled={busy || !row.is_public} onClick={() => reasonAction("hide_app", String(row.id), "Objective reason for hiding this unclaimed app?")}>Hide</button><button disabled={busy || !!row.is_public} onClick={() => void act("restore_app", String(row.id))}>Restore</button></div></article>)}</div> : <Empty />}</Panel>}
     {data && section === "marketing" && <>
+      <AdminEditorial />
       <AdminRocket100 />
       <AdminSponsorships />
       <Panel title="Task collections">{picks.map(row => <div key={String(row.id)} className="mb-4"><strong>{String(row.name)}</strong><PickCollection appId={String(row.app_id)} /></div>)}</Panel>

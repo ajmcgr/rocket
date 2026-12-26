@@ -473,7 +473,10 @@ export default function PublicAppProfile({
                   rel="noopener noreferrer"
                   onClick={(event) => {
                     Object.assign(event.nativeEvent, { rocketOutboundHandled: true });
-                    track("outbound_app_clicked", { app_id: app.id });
+                    const feature = searchParams.get("editorial");
+                    const editorial = feature && ["app_of_day", "trending_now", "new_noteworthy", "rising_developers", "built_with_ai", "apps_for_sale"].includes(feature) ? feature : null;
+                    track("outbound_app_clicked", { app_id: app.id, ...(editorial ? { editorial } : {}) });
+                    if (editorial) track("editorial_outbound_click", { app_id: app.id, placement: editorial });
                     recordOutbound(app.id);
                   }}
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#167ac6] px-5 py-3 text-sm font-semibold text-white hover:bg-[#1268aa] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075985]"
