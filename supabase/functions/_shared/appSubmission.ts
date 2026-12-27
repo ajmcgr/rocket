@@ -30,6 +30,15 @@ export const SUBMISSION_PLATFORMS = [
   { id: "linux", label: "Linux" },
   { id: "hardware", label: "Hardware" },
 ];
+
+export function validateOwnerPlatforms(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > SUBMISSION_PLATFORMS.length
+    || value.some((platform) => typeof platform !== "string"
+      || !SUBMISSION_PLATFORMS.some((option) => option.id === platform))
+    || new Set(value).size !== value.length)
+    throw new Error("Choose valid platforms for your app");
+  return value;
+}
 export const emptySubmission = (): SubmissionDetails => ({
   submission_type: "founder",
   name: "",
