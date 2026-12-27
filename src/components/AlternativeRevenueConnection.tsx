@@ -1,4 +1,4 @@
-import { trackVerificationJourney, trackVerificationResult } from "@/lib/verificationAnalytics";
+import { trackVerificationFailure, trackVerificationJourney, trackVerificationResult } from "@/lib/verificationAnalytics";
 import VerificationProgress from "./VerificationProgress";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,7 +36,10 @@ export function AlternativeRevenueConnection({ appId, provider }: { appId: strin
     const { data, error: invokeError } = await supabase.functions.invoke("rocket-alternative-revenue", {
       body: { action, app_id: appId, provider, ...extra },
     });
-    if (invokeError || data?.error) throw new Error(data?.error || await edgeFunctionErrorMessage(invokeError, `${name} request failed`));
+    if (invokeError || data?.error) {
+      trackVerificationFailure("revenue", provider, action, appId);
+      throw new Error(data?.error || await edgeFunctionErrorMessage(invokeError, `${name} request failed`));
+    }
     trackVerificationResult("revenue", provider, action, data, appId, extra);
     return data;
   }, [appId, provider, name]);

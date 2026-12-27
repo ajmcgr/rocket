@@ -142,6 +142,7 @@ export default function Admin() {
   const [dealReport, setDealReport] = useState<DealReport | null>(null);
   const [sellerEmail, setSellerEmail] = useState<Row | null>(null);
   const [founderEmail, setFounderEmail] = useState<Row | null>(null);
+  const [verificationFunnel, setVerificationFunnel] = useState<Row | null>(null);
   const [mcpMetrics, setMcpMetrics] = useState<Row | null>(null);
   const [today, setToday] = useState<Row[]>([]);
   const [internalTests, setInternalTests] = useState<Row[]>([]);
@@ -150,8 +151,8 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
   const [claimFeedback, setClaimFeedback] = useState<{ target: string; message: string; error: boolean } | null>(null);
   const refresh = useCallback(async () => {
-    setError(""); setData(null); setInvestor(null); setCommercial(null); setJourneys(null); setAcquisitionMetrics(null); setValuationFunnel(null); setDealReport(null); setSellerEmail(null); setFounderEmail(null); setMcpMetrics(null); setToday([]); setInternalTests([]);
-    const [result, batch, claims, tests, investorResult, commercialResult, journeyResult, acquisitionResult, valuationResult, dealResult, sellerEmailResult, founderEmailResult, mcpResult] = await Promise.all([
+    setError(""); setData(null); setInvestor(null); setCommercial(null); setJourneys(null); setAcquisitionMetrics(null); setValuationFunnel(null); setDealReport(null); setSellerEmail(null); setFounderEmail(null); setVerificationFunnel(null); setMcpMetrics(null); setToday([]); setInternalTests([]);
+    const [result, batch, claims, tests, investorResult, commercialResult, journeyResult, acquisitionResult, valuationResult, dealResult, sellerEmailResult, founderEmailResult, mcpResult, verificationResult] = await Promise.all([
       adminRpc("rocket_admin_snapshot", { p_section: section === "developer-testing" ? "home" : section === "screenshots" ? "marketing" : section === "apps" ? "ops" : section, p_period: period }),
       section === "outreach" ? adminRpc("rocket_admin_outreach_first_batch", {}) : Promise.resolve(null),
       section === "ops" ? adminRpc("rocket_admin_claims", { p_claim: claimId }) : Promise.resolve(null),
@@ -165,6 +166,7 @@ export default function Admin() {
       section === "home" ? adminRpc("rocket_admin_seller_email_metrics", {}) : Promise.resolve(null),
       section === "home" ? adminRpc("rocket_admin_founder_lifecycle_email_metrics", {}) : Promise.resolve(null),
       section === "home" ? adminRpc("rocket_admin_mcp_metrics", {}) : Promise.resolve(null),
+      section === "home" ? adminRpc("rocket_admin_verification_oauth_funnel", { p_days: 30 }) : Promise.resolve(null),
     ]);
     if (result.error) { setError(result.error.message.includes("Admin access denied") ? "Access denied. This workspace is limited to Rocket’s confirmed admin account." : result.error.message); return; }
     if (batch?.error) { setError(batch.error.message); return; }
@@ -183,6 +185,7 @@ export default function Admin() {
     setDealReport(dealResult && !dealResult.error ? dealResult.data as DealReport : null);
     setSellerEmail(sellerEmailResult && !sellerEmailResult.error ? obj(sellerEmailResult.data) : null);
     setFounderEmail(founderEmailResult && !founderEmailResult.error ? obj(founderEmailResult.data) : null);
+    setVerificationFunnel(verificationResult && !verificationResult.error ? obj(verificationResult.data) : null);
     setMcpMetrics(mcpResult && !mcpResult.error ? obj(mcpResult.data) : null);
   }, [section, period, claimId]);
   useEffect(() => { refresh().catch((cause) => setError((cause as Error).message)); }, [refresh]);
@@ -331,7 +334,7 @@ export default function Admin() {
         <p className="mt-3 text-sm text-neutral-500">Downstream actions use existing campaign attribution and may be unavailable if a session loses its campaign. Opens are not used as a success metric.</p>
       </Panel>}
       {section === "home" && <Panel title="Founder progress emails">
-        <p className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">Rollout: {founderEmail ? String(founderEmail.mode) : "Reporting unavailable"}. These five campaigns require an explicit opt-in and remain disabled until approved.</p>
+        <p className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">Rollout: {founderEmail ? String(founderEmail.mode) : "Reporting unavailable"}. Day 0, 3 and 7 follow-ups require an explicit opt-in and remain disabled until approved.</p>
         {founderEmail && <p className="mb-3 text-xs text-neutral-500">Campaigns: {Object.entries(obj(founderEmail.campaign_controls)).map(([kind, enabled]) => `${label(kind)} ${enabled ? "enabled" : "disabled"}`).join(" · ")}</p>}
         <StatGrid data={{ opted_in: founderEmail?.opted_in, queued: founderEmail?.queued,
           sent: founderEmail?.sent, delivered: founderEmail?.delivered, clicked: founderEmail?.clicked,
@@ -341,6 +344,12 @@ export default function Admin() {
           <div key={kind} className="mt-4"><h4 className="mb-2 text-sm font-semibold">{label(kind)}</h4>
             <StatGrid data={obj(metrics)} /></div>)}
         <p className="mt-3 text-sm text-neutral-500">Post-click actions occurred within 14 days after an email click. They are directional, not proof that the email caused the action. Missing click webhooks make attribution unavailable; opens are not used.</p>
+      </Panel>}
+      {section === "home" && <Panel title="Verification authorization funnel · 30 days">
+        {verificationFunnel ? Object.entries(obj(verificationFunnel.providers)).map(([provider, metrics]) =>
+          <div key={provider} className="mt-4"><h4 className="mb-2 text-sm font-semibold">{provider === "ga4" ? "Google Analytics" : provider === "posthog" ? "PostHog" : "Stripe"}</h4>
+            <StatGrid data={obj(metrics)} /></div>) : <Empty>Reporting unavailable until the database migration is deployed.</Empty>}
+        <p className="mt-3 text-sm text-neutral-500">Starts and callbacks are recorded by OAuth state; a consumed callback is not proof of a successful connection. Active and attention counts reflect current status. Historical CTA impressions and clicks are unavailable.</p>
       </Panel>}
       {journeys && <Panel title="Discovery journeys">
         <StatGrid data={{ visits: journeys.visits, tab_sessions: journeys.tab_sessions, total_searches: journeys.total_searches, search_sessions: journeys.search_sessions, search_result_clicks: journeys.search_result_clicks, zero_result_searches: journeys.zero_result_searches, searches_without_clicks: journeys.searches_without_clicks, search_to_profile: journeys.search_to_profile, search_to_outbound: journeys.search_to_outbound }} />

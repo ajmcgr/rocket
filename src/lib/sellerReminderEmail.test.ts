@@ -49,6 +49,21 @@ describe("seller reminder email", () => {
     expect(() => sellerReminderContent({ ...job, kind: "no_revenue", app_id: null })).toThrow();
   });
 
+  it.each([0, 3, 7] as const)("previews a distinct consent-gated day %s email", (stage) => {
+    const content = sellerReminderContent({ ...job, kind: "no_traffic", app_id: appId,
+      app_name: "Sample <App>", lifecycle_stage: stage });
+    expect(content.ctaUrl).toContain(`utm_content=day_${stage}`);
+    expect(content.ctaUrl).toContain(`/my-apps/${appId}/analytics`);
+    expect(content.unsubscribeUrl).toContain("kind=lifecycle");
+    expect(content.bodyHtml).toContain("Sample &lt;App&gt;");
+    expect(content.bodyHtml).not.toContain("Sample <App>");
+  });
+
+  it("rejects unexpected journey stages before sending", () => {
+    expect(() => sellerReminderContent({ ...job, kind: "no_traffic", app_id: appId,
+      lifecycle_stage: 2 as 0 })).toThrow("Invalid lifecycle stage");
+  });
+
   it("does not send when the queue lease is cancelled or unauthorized", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: null, error: null });
     const fetchMock = vi.fn();

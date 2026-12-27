@@ -6,7 +6,7 @@ import { RevenueCatConnection } from "@/components/RevenueCatConnection";
 import { AlternativeRevenueConnection } from "@/components/AlternativeRevenueConnection";
 import { VerifiedProviderSelection } from "@/components/VerifiedProviderSelection";
 import VerificationProgress from "@/components/VerificationProgress";
-import { trackVerificationEntry, trackVerificationResult } from "@/lib/verificationAnalytics";
+import { trackVerificationEntry, trackVerificationFailure, trackVerificationResult } from "@/lib/verificationAnalytics";
 import "./AppVerification.css";
 
 type RevenueScope = "account" | "products";
@@ -55,7 +55,10 @@ export default function AppRevenue() {
     const { data, error: requestError } = await supabase.functions.invoke("rocket-stripe-revenue", {
       body: { action, app_id: id, installation, ...extra },
     });
-    if (requestError || data?.error) throw new Error(data?.error || await edgeFunctionErrorMessage(requestError, "Stripe revenue request failed"));
+    if (requestError || data?.error) {
+      trackVerificationFailure("revenue", "stripe", action, id);
+      throw new Error(data?.error || await edgeFunctionErrorMessage(requestError, "Stripe revenue request failed"));
+    }
     trackVerificationResult("revenue", "stripe", action, data, id, extra);
     return data;
   }, [id, installation]);

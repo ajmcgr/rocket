@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.101.1";
+import { shouldSyncStripeBinding } from "../_shared/stripeSyncSchedule.ts";
 import { calculateSubscriptionMrr, MRR_CALCULATION_VERSION, type MappedPrice,
   type RevenueSubscription, type RevenueItem } from "../_shared/stripeRevenueMrr.ts";
 import { revenueMode, revenueOAuthConfig, validateRevenueTokens, revenueInstallationMode,
@@ -342,7 +343,9 @@ async function handle(request: Request) {
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return fail("Invalid request"); }
   if (body.action === "scheduled_sync") {
-    const secret = Deno.env.get("ROCKET_STRIPE_REVENUE_SYNC_SECRET");
+    // Reuse the existing provider sync credential, already configured on both
+    // the GA4 GitHub schedule and Supabase project. No new secret rollout.
+    const secret = Deno.env.get("ROCKET_GA4_SYNC_SECRET");
     if (!secret || secret.length < 32 || request.headers.get("x-rocket-sync-secret") !== secret)
       return fail("Unauthorized", 401);
     if (revenueEnv("STRIPE_REVENUE_LIVE_ENABLED") !== "true")
@@ -356,18 +359,26 @@ async function handle(request: Request) {
       const found = await query;
       if (found.error) throw found.error;
       const bindings = found.data || [];
-      for (let start = 0; start < bindings.length; start += 5) {
-        const results = await Promise.allSettled(bindings.slice(start, start + 5).map(async (binding) => {
+      // A Stripe account can back multiple apps. Process each binding in order
+      // so refresh-token rotation cannot race with another app on that account.
+      for (const binding of bindings) {
+        let counted = false;
+        try {
           const row = await connection(binding.connection_id);
-          if (!row || !row.livemode || !["active", "error"].includes(row.status)) return "skipped";
-          if (row.last_attempted_sync && Date.now() - Date.parse(row.last_attempted_sync) < 20 * 3600_000)
-            return "skipped";
+          if (!row || !row.livemode || !["active", "error"].includes(row.status)) continue;
+          const latest = await service.from("app_revenue_metric_points")
+            .select("observed_at").eq("app_id", binding.app_id)
+            .eq("connection_id", binding.connection_id)
+            .order("observed_at", { ascending: false }).limit(1);
+          if (latest.error) throw latest.error;
+          if (!shouldSyncStripeBinding(row.status, latest.data?.[0]?.observed_at ?? null)) continue;
+          attempted++;
+          counted = true;
           await sync(binding.app_id, binding.owner_user_id);
-          return "succeeded";
-        }));
-        for (const result of results) {
-          if (result.status === "rejected") { attempted++; failed++; }
-          else if (result.value === "succeeded") { attempted++; succeeded++; }
+          succeeded++;
+        } catch {
+          if (!counted) attempted++;
+          failed++;
         }
       }
       if (bindings.length < 50) break;

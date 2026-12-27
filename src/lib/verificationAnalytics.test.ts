@@ -1,11 +1,17 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const track = vi.hoisted(() => vi.fn());
 vi.mock("./analytics", () => ({ track }));
-import { trackVerificationResult } from "./verificationAnalytics";
+import { trackVerificationFailure, trackVerificationResult } from "./verificationAnalytics";
 beforeEach(() => {
   track.mockClear();
   sessionStorage.clear();
   window.history.replaceState(null, "", "/");
+});
+it("records failed setup stages without forwarding provider errors or credentials", () => {
+  trackVerificationFailure("analytics", "posthog", "start", "app-1");
+  trackVerificationFailure("analytics", "posthog", "status", "app-1");
+  expect(track.mock.calls.map(([event]) => event)).toEqual(["verification_connection_failed"]);
+  expect(track.mock.calls[0][1]).toMatchObject({ provider: "posthog", stage: "start" });
 });
 it("never equates CTA, previews, private status reads or failed/incomplete syncs with verification", () => {
   for (const [action, result] of [

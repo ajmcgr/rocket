@@ -11,6 +11,7 @@ type Reminder = {
   recipient: string;
   app_id: string | null;
   app_name?: string | null;
+  lifecycle_stage?: 0 | 3 | 7;
   unsubscribe_token: string;
 };
 
@@ -49,6 +50,8 @@ export function sellerReminderContent(job: Reminder) {
     };
   }
   if (lifecycleKinds.has(job.kind)) {
+    const stage = job.lifecycle_stage ?? 0;
+    if (![0, 3, 7].includes(stage)) throw new Error("Invalid lifecycle stage");
     const validApp = job.app_id && /^[0-9a-f-]{36}$/i.test(job.app_id);
     const appName = job.app_name?.replace(/[\r\n\u0000-\u001f\u007f]/g, " ").trim().slice(0, 120) || "your app";
     const safeName = escapeHtml(appName);
@@ -64,6 +67,7 @@ export function sellerReminderContent(job: Reminder) {
     ctaUrl.searchParams.set("utm_source", "rocket");
     ctaUrl.searchParams.set("utm_medium", "email");
     ctaUrl.searchParams.set("utm_campaign", campaign);
+    ctaUrl.searchParams.set("utm_content", `day_${stage}`);
     const unsubscribeUrl = `https://tryrocket.ai/email/unsubscribe?kind=lifecycle&token=${job.unsubscribe_token}`;
     const content = job.kind === "no_claimed_app"
       ? { title: "Put your app on Rocket", bodyHtml: "<p>Your Rocket account is ready. Add an app so people can discover what you’ve built and you can manage its profile.</p>",
@@ -79,9 +83,29 @@ export function sellerReminderContent(job: Reminder) {
           plain: `Connect a supported analytics source for ${appName} to verify its traffic and build trust in its profile.`, label: "Connect analytics" }
       : { title: "Ready to list your app for sale?", bodyHtml: `<p>You explored what ${safeName} could be worth. If selling is right for you, you can start a private sale draft and review it before publishing.</p>`,
           plain: `You explored what ${appName} could be worth. If selling is right for you, you can start a private sale draft and review it before publishing.`, label: "Start my sale listing" };
+    const followup = stage === 0 ? null : job.kind === "no_claimed_app"
+      ? { title: stage === 3 ? "Show people what you've built" : "Your app belongs on Rocket",
+          html: "<p>Add your app to Rocket so people can discover it and you can manage its profile.</p>",
+          plain: "Add your app to Rocket so people can discover it and you can manage its profile." }
+      : job.kind === "unverified_domain"
+      ? { title: stage === 3 ? `Finish verifying ${appName}` : `Manage ${appName} as its verified owner`,
+          html: `<p>Verify the domain for ${safeName} to unlock owner features and manage its profile.</p>`,
+          plain: `Verify the domain for ${appName} to unlock owner features and manage its profile.` }
+      : job.kind === "no_revenue"
+      ? { title: stage === 3 ? `Show verified revenue for ${appName}` : `Connect revenue for ${appName}`,
+          html: `<p>Connect a supported revenue source for ${safeName}. You choose whether verified metrics appear publicly.</p>`,
+          plain: `Connect a supported revenue source for ${appName}. You choose whether verified metrics appear publicly.` }
+      : job.kind === "no_traffic"
+      ? { title: stage === 3 ? `Verify traffic for ${appName}` : `Connect analytics for ${appName}`,
+          html: `<p>Connect analytics for ${safeName} to verify its traffic. Your metrics stay private until you choose to share them.</p>`,
+          plain: `Connect analytics for ${appName} to verify its traffic. Your metrics stay private until you choose to share them.` }
+      : { title: stage === 3 ? `Take the next step with ${appName}` : `Ready to list ${appName} for sale?`,
+          html: `<p>If you decide to sell ${safeName}, you can start a private draft and review it before publishing.</p>`,
+          plain: `If you decide to sell ${appName}, you can start a private draft and review it before publishing.` };
     const footer = `You opted in to Rocket founder progress emails. <a href="${unsubscribeUrl}">Stop founder progress emails</a>. Account and transaction emails are unaffected.`;
-    return { title: content.title, preheader: "Continue your Rocket founder journey.", bodyHtml: content.bodyHtml,
-      text: `${content.plain}\n\n${content.label}: ${ctaUrl.toString()}\n\nStop founder progress emails: ${unsubscribeUrl}`,
+    return { title: followup?.title || content.title, preheader: "Continue your Rocket founder journey.",
+      bodyHtml: followup?.html || content.bodyHtml,
+      text: `${followup?.plain || content.plain}\n\n${content.label}: ${ctaUrl.toString()}\n\nStop founder progress emails: ${unsubscribeUrl}`,
       ctaLabel: content.label, ctaUrl: ctaUrl.toString(), footer, unsubscribeUrl };
   }
   throw new Error("Invalid seller reminder kind or app");

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@/lib/router-compat";
 import { supabase } from "@/integrations/supabase/client";
 import type { MyApp } from "./AppJourney";
+import { trackVerificationJourney } from "@/lib/verificationAnalytics";
 
 type Status = {
   traffic: "verified" | "attention" | "not_started";
@@ -49,17 +50,23 @@ export default function FounderActivationProgress({ item }: { item: MyApp }) {
     : status?.traffic !== "verified" ? steps[2]
     : status?.revenue !== "verified" ? steps[3]
     : status?.profile_complete === false ? steps[4] : null;
+  const trackStep = (href: string) => {
+    const kind = href.endsWith("/analytics") ? "analytics" : href.endsWith("/revenue") ? "revenue" : null;
+    if (kind) trackVerificationJourney("verification_cta_clicked", {
+      appId: item.app_id, kind, provider: "all",
+    }, { surface: "founder_progress" });
+  };
 
   return <section aria-label="Founder activation progress" className="rounded-2xl border border-sky-200 bg-sky-50 p-5 dark:border-sky-900 dark:bg-sky-950/30 sm:p-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h2 className="text-lg font-semibold">Set up {item.app?.name || "your app"} on Rocket</h2>
         <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">{complete} of 5 steps complete. Traffic, revenue and profile setup are optional; you can enable offers after domain verification.</p></div>
-      {next && !claimReview && (!domainVerified || status) && <Link to={next.href} className="inline-flex min-h-11 items-center rounded-xl bg-[#167ac6] px-4 text-sm font-semibold text-white hover:bg-[#1268aa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">{next.action} →</Link>}
+      {next && !claimReview && (!domainVerified || status) && <Link to={next.href} onClick={() => trackStep(next.href)} className="inline-flex min-h-11 items-center rounded-xl bg-[#167ac6] px-4 text-sm font-semibold text-white hover:bg-[#1268aa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">{next.action} →</Link>}
     </div>
     <ol className="mt-5 grid gap-2 sm:grid-cols-2">
       {steps.map((step, index) => <li key={step.label} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm dark:border-neutral-700 dark:bg-neutral-900">
         <span className="min-w-0 flex-1"><span className="font-medium"><span aria-hidden="true" className="mr-2 text-sky-700">{step.done ? "✓" : index + 1}</span>{step.label}</span><span className="mt-1 block pl-6 text-neutral-600 dark:text-neutral-300">{step.detail}</span></span>
-        <span className="flex items-center gap-3"><span className={step.done ? "text-green-700 dark:text-green-300" : "text-neutral-500 dark:text-neutral-300"}>{step.state}</span>{!step.done && step.href && (index === 0 ? !claimDone && !claimReview : index === 1 ? claimDone && !domainVerified && !claimReview : domainVerified && !!status && (index !== 4 || status.profile_complete === false)) && <Link to={step.href} className="font-semibold text-sky-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">{step.action}</Link>}</span>
+        <span className="flex items-center gap-3"><span className={step.done ? "text-green-700 dark:text-green-300" : "text-neutral-500 dark:text-neutral-300"}>{step.state}</span>{!step.done && step.href && (index === 0 ? !claimDone && !claimReview : index === 1 ? claimDone && !domainVerified && !claimReview : domainVerified && !!status && (index !== 4 || status.profile_complete === false)) && <Link to={step.href} onClick={() => trackStep(step.href)} className="font-semibold text-sky-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">{step.action}</Link>}</span>
       </li>)}
     </ol>
     {domainVerified && status?.offers === "off" && <p className="mt-4 text-sm text-neutral-700 dark:text-neutral-200">Ready to consider offers? <Link to={`/my-apps/${item.app_id}#acquisition`} className="font-semibold text-sky-800 underline dark:text-sky-300">Enable acquisition offers</Link>. Optional integrations are not required.</p>}

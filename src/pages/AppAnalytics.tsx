@@ -1,4 +1,4 @@
-import { trackVerificationEntry, trackVerificationResult } from "@/lib/verificationAnalytics";
+import { trackVerificationEntry, trackVerificationFailure, trackVerificationResult } from "@/lib/verificationAnalytics";
 import VerificationProgress from "@/components/VerificationProgress";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "@/lib/router-compat";
@@ -34,7 +34,10 @@ export default function AppAnalytics() {
   const [notice, setNotice] = useState("");
   const request = useCallback(async (action: string, extra: Record<string, unknown> = {}) => {
     const { data, error: invocationError } = await supabase.functions.invoke("rocket-ga4", { body: { action, app_id: id, ...extra } });
-    if (invocationError || data?.error) throw new Error(data?.error || await edgeFunctionErrorMessage(invocationError, "Google Analytics request failed"));
+    if (invocationError || data?.error) {
+      trackVerificationFailure("analytics", "ga4", action, id);
+      throw new Error(data?.error || await edgeFunctionErrorMessage(invocationError, "Google Analytics request failed"));
+    }
     trackVerificationResult("analytics", "ga4", action, data, id, extra);
     return data;
   }, [id]);

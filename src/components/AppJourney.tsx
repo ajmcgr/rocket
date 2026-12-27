@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@/lib/router-compat";
 import IntegrationLogo from "@/components/IntegrationLogo";
 import { supabase } from "@/integrations/supabase/client";
+import { trackVerificationJourney } from "@/lib/verificationAnalytics";
 
 const integrations = [
   {
@@ -139,6 +140,9 @@ function IntegrationCards({ appId }: { appId: string }) {
           <Link
             key={integration.icon}
             to={`/my-apps/${appId}/${integration.page}`}
+            onClick={() => trackVerificationJourney("verification_cta_clicked", {
+              appId, kind: integration.page, provider: integration.icon,
+            }, { surface: "my_apps" })}
             className="group flex min-h-24 items-center gap-4 rounded-xl border border-neutral-200 p-5 transition hover:border-sky-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
           >
             <IntegrationLogo provider={integration.icon} />

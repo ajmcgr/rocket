@@ -7,7 +7,9 @@ import { sellerAnalyticsHandoff } from "@/lib/sellerAttribution";
 
 export type AnalyticsEvent =
   | "verification_entry_viewed"
+  | "verification_cta_clicked"
   | "verification_connection_started"
+  | "verification_connection_failed"
   | "verification_connection_authorized"
   | "verification_sync_completed"
   | "verification_visibility_changed"
