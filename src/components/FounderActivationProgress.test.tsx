@@ -1,11 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "@/test/MemoryRouter";
 import FounderActivationProgress from "./FounderActivationProgress";
 import type { MyApp } from "./AppJourney";
 
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke } } }));
+afterEach(() => { cleanup(); invoke.mockReset(); });
 
 const claimed: MyApp = {
   id: "claim", app_id: "app", status: "verified", verification_state: "credible",
