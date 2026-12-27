@@ -10,7 +10,6 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    timeout-minutes: 15
     steps:
       - name: Sync live Stripe revenue connections
         env:
