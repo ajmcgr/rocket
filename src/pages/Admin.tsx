@@ -349,7 +349,7 @@ export default function Admin() {
         {verificationFunnel ? Object.entries(obj(verificationFunnel.providers)).map(([provider, metrics]) =>
           <div key={provider} className="mt-4"><h4 className="mb-2 text-sm font-semibold">{provider === "ga4" ? "Google Analytics" : provider === "posthog" ? "PostHog" : "Stripe"}</h4>
             <StatGrid data={obj(metrics)} /></div>) : <Empty>Reporting unavailable until the database migration is deployed.</Empty>}
-        <p className="mt-3 text-sm text-neutral-500">Starts and callbacks are recorded by OAuth state; a consumed callback is not proof of a successful connection. Active and attention counts reflect current status. Historical CTA impressions and clicks are unavailable.</p>
+        <p className="mt-3 text-sm text-neutral-500">OAuth state rows record starts, consumption and expiry. Consumption can include disconnect invalidation; it does not prove a successful callback. Active, setup and attention counts reflect current status. Historical CTA impressions and clicks are unavailable.</p>
       </Panel>}
       {journeys && <Panel title="Discovery journeys">
         <StatGrid data={{ visits: journeys.visits, tab_sessions: journeys.tab_sessions, total_searches: journeys.total_searches, search_sessions: journeys.search_sessions, search_result_clicks: journeys.search_result_clicks, zero_result_searches: journeys.zero_result_searches, searches_without_clicks: journeys.searches_without_clicks, search_to_profile: journeys.search_to_profile, search_to_outbound: journeys.search_to_outbound }} />

@@ -106,7 +106,9 @@ begin
   return false;
 end $$;
 
--- Durable OAuth starts and callbacks already exist. Report them without
+-- Durable OAuth states already exist. A consumed state can mean callback or
+-- disconnect invalidation, so it must not be labeled a confirmed callback.
+-- Report without
 -- exposing state hashes, credentials, app IDs, or owner IDs to admins.
 create function public.rocket_admin_verification_oauth_funnel(p_days integer default 30) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -117,8 +119,9 @@ begin
   v_since := now() - make_interval(days => p_days);
   return jsonb_build_object('days', p_days, 'providers',
     (select coalesce(jsonb_object_agg(provider, jsonb_build_object(
-      'authorization_starts', starts, 'callbacks_consumed', callbacks,
-      'expired_without_callback', expired, 'active_connections_now', active_now,
+      'authorization_starts', starts, 'states_consumed', callbacks,
+      'expired_unconsumed', expired, 'active_connections_now', active_now,
+      'setup_connections_now', setup_now,
       'connections_needing_attention_now', errors_now)), '{}'::jsonb)
     from (
       select p.provider,
@@ -141,6 +144,9 @@ begin
           (select count(*) from public.app_revenue_connections c where c.status = 'active' and c.livemode)
         else (select count(*) from public.app_data_connections c
           where c.provider = p.provider and c.status = 'active') end active_now,
+        case when p.provider = 'stripe' then 0
+        else (select count(*) from public.app_data_connections c
+          where c.provider = p.provider and c.status = 'select_property') end setup_now,
         case when p.provider = 'stripe' then
           (select count(*) from public.app_revenue_connections c where c.status = 'error' and c.livemode)
         else (select count(*) from public.app_data_connections c
