@@ -57,7 +57,6 @@ export default function AppAnalytics() {
     <Link to="/my-apps" className="text-sm text-sky-700">← My Apps</Link>
     <h1 className="mt-5 font-display text-3xl">Verify your app's traffic.</h1>
     <p className="mt-2 text-sm text-neutral-600">Connect Google Analytics or PostHog to showcase supported verified usage metrics. Demonstrate genuine traction, strengthen your public app profile, and share verified achievements. Metrics stay private until you choose visibility.</p>
-    <p className="mt-2 text-xs text-neutral-500">Apps with publicly shared verified traction may be considered for Rocket editorial features. Placement is never guaranteed.</p>
     {id && <VerifiedProviderSelection appId={id} kind="analytics" />}
     {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
     {notice && <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">{notice}</p>}

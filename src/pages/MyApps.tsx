@@ -124,7 +124,7 @@ export default function MyApps() {
                 </div>
                 <p className="mt-2 text-sm font-semibold text-sky-800">
                   {item.status === "review" ? "View ownership review"
-                    : item.owned && item.owner_verification_level === "domain_verified" ? "Review acquisition readiness"
+                    : item.owned && item.owner_verification_level === "domain_verified" ? "Continue developer setup"
                     : item.owned ? "Next: Verify domain" : "Next: Claim and verify"}
                 </p>
               </div>

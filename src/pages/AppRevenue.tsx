@@ -84,7 +84,7 @@ export default function AppRevenue() {
     <Link to="/my-apps" className="text-sm text-sky-700">← My Apps</Link>
     <h1 className="mt-5 font-display text-3xl">Verify your app's revenue.</h1>
     <p className="mt-2 text-sm text-neutral-600">Connect a supported revenue provider to build trust with customers and other developers. Demonstrate genuine traction, strengthen your public app profile, and share verified achievements. Revenue amounts stay private unless you choose Range or Exact.</p>
-    <p className="mt-2 text-xs text-neutral-500">Apps with publicly shared verified traction may be considered for Rocket editorial features. Placement is never guaranteed. Verification does not change payments or Buy with Rocket checkout.</p>
+    <p className="mt-2 text-xs text-neutral-500">Verification does not change payments or Buy with Rocket checkout.</p>
     {id && <VerifiedProviderSelection key={status?.connection?.last_successful_sync || id} appId={id} kind="revenue" />}
     {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
     {notice && <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">{notice}</p>}

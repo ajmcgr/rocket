@@ -1038,14 +1038,15 @@ async function activationStatus(userId: string, appId: string) {
   const owner = await admin.from("app_owners").select("verification_level")
     .eq("app_id", appId).eq("user_id", userId).is("revoked_at", null).maybeSingle();
   if (owner.error || !owner.data) throw new Error("App owner access required");
-  const [selection, trafficConnections, stripeBinding, revenueSource, listing] = await Promise.all([
+  const [selection, trafficConnections, stripeBinding, revenueSource, listing, profile] = await Promise.all([
     admin.from("app_provider_selection").select("analytics_provider,revenue_provider").eq("app_id", appId).eq("owner_user_id", userId).maybeSingle(),
     admin.from("app_data_connections").select("id,provider,status,last_successful_sync").eq("app_id", appId).eq("owner_user_id", userId).in("provider", ["ga4", "posthog"]),
     admin.from("app_revenue_bindings").select("connection_id,mapping_version").eq("app_id", appId).eq("owner_user_id", userId).maybeSingle(),
     admin.from("app_verified_revenue_sources").select("connection_id,provider,mapping_version,last_successful_sync").eq("app_id", appId).eq("owner_user_id", userId).maybeSingle(),
     admin.from("rocket_acquisition_listings").select("status,review_status").eq("app_id", appId).eq("seller_user_id", userId).maybeSingle(),
+    admin.from("member_public_profiles").select("full_name,bio,avatar_url").eq("user_id", userId).maybeSingle(),
   ]);
-  if ([selection, trafficConnections, stripeBinding, revenueSource, listing].some((result) => result.error))
+  if ([selection, trafficConnections, stripeBinding, revenueSource, listing, profile].some((result) => result.error))
     throw new Error("Activation status unavailable");
   const fresh = (date?: string | null) => !!date && Number.isFinite(Date.parse(date))
     && Date.now() - Date.parse(date) < 72 * 3600_000;
@@ -1082,7 +1083,9 @@ async function activationStatus(userId: string, appId: string) {
     revenue = selection.data?.revenue_provider === source.provider && fresh(source.last_successful_sync)
       && fresh(points.data?.[0]?.verified_at) ? "verified" : "attention";
   }
-  return { traffic, revenue,
+  const profileComplete = !!profile.data && (profile.data.full_name?.trim().length ?? 0) >= 2
+    && (profile.data.bio?.trim().length ?? 0) >= 10 && !!profile.data.avatar_url?.trim();
+  return { traffic, revenue, profile_complete: profileComplete,
     offers: listing.data?.review_status === "approved" && ["for_sale", "open_to_offers"].includes(listing.data.status)
       ? "enabled" : listing.data && listing.data.status !== "not_for_sale" ? "pending" : "off" };
 }
