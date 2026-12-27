@@ -341,6 +341,40 @@ async function handle(request: Request) {
   if (request.method !== "POST") return fail("Method not allowed", 405);
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return fail("Invalid request"); }
+  if (body.action === "scheduled_sync") {
+    const secret = Deno.env.get("ROCKET_STRIPE_REVENUE_SYNC_SECRET");
+    if (!secret || secret.length < 32 || request.headers.get("x-rocket-sync-secret") !== secret)
+      return fail("Unauthorized", 401);
+    if (revenueEnv("STRIPE_REVENUE_LIVE_ENABLED") !== "true")
+      return json({ skipped: "Live revenue verification is disabled" });
+    let lastId: string | null = null;
+    let attempted = 0, succeeded = 0, failed = 0;
+    for (;;) {
+      let query = service.from("app_revenue_bindings")
+        .select("app_id,connection_id,owner_user_id").order("app_id").limit(50);
+      if (lastId) query = query.gt("app_id", lastId);
+      const found = await query;
+      if (found.error) throw found.error;
+      const bindings = found.data || [];
+      for (let start = 0; start < bindings.length; start += 5) {
+        const results = await Promise.allSettled(bindings.slice(start, start + 5).map(async (binding) => {
+          const row = await connection(binding.connection_id);
+          if (!row || !row.livemode || !["active", "error"].includes(row.status)) return "skipped";
+          if (row.last_attempted_sync && Date.now() - Date.parse(row.last_attempted_sync) < 20 * 3600_000)
+            return "skipped";
+          await sync(binding.app_id, binding.owner_user_id);
+          return "succeeded";
+        }));
+        for (const result of results) {
+          if (result.status === "rejected") { attempted++; failed++; }
+          else if (result.value === "succeeded") { attempted++; succeeded++; }
+        }
+      }
+      if (bindings.length < 50) break;
+      lastId = bindings[bindings.length - 1].app_id;
+    }
+    return json({ attempted, succeeded, failed }, failed ? 503 : 200);
+  }
   const userId = await currentUser(request);
   if (body.action === "installation_apps") {
     const owners = await service.from("app_owners").select("app_id")

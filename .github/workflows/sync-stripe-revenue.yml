@@ -1,0 +1,23 @@
+name: Sync verified Stripe revenue
+on:
+  schedule:
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Sync live Stripe revenue connections
+        env:
+          ROCKET_STRIPE_REVENUE_SYNC_SECRET: ${{ secrets.ROCKET_STRIPE_REVENUE_SYNC_SECRET }}
+        run: |
+          if [ "${#ROCKET_STRIPE_REVENUE_SYNC_SECRET}" -lt 32 ]; then
+            echo 'Stripe revenue sync secret is missing or shorter than 32 characters' >&2
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 840 \
+            -X POST 'https://lcujmvdgczkjxdstzhnr.supabase.co/functions/v1/rocket-stripe-revenue' \
+            -H 'Content-Type: application/json' \
+            -H "x-rocket-sync-secret: $ROCKET_STRIPE_REVENUE_SYNC_SECRET" \
+            --data '{"action":"scheduled_sync"}'
