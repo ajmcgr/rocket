@@ -1,6 +1,30 @@
 -- Consent-gated founder progress: one email when a journey first becomes eligible,
 -- then at most one follow-up after 3 days and one after 7 days. The existing
 -- control and all five campaign toggles remain disabled by default.
+-- Prior opt-ins were for a single weekly reminder. A new affirmative opt-in
+-- is required before any three-message sequence can be sent.
+alter table public.founder_lifecycle_email_preferences add column sequence_consent_at timestamptz;
+
+create or replace function public.set_founder_lifecycle_email_preference(p_enabled boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null then raise exception 'Authentication required' using errcode = '42501'; end if;
+  insert into public.founder_lifecycle_email_preferences
+    (user_id, enabled, enabled_at, sequence_consent_at, unsubscribed_at)
+    values ((select auth.uid()), p_enabled, case when p_enabled then now() end,
+      case when p_enabled then now() end, case when p_enabled then null else now() end)
+    on conflict (user_id) do update set enabled = excluded.enabled,
+      enabled_at = case when excluded.enabled then now() else public.founder_lifecycle_email_preferences.enabled_at end,
+      sequence_consent_at = case when excluded.enabled then now() else public.founder_lifecycle_email_preferences.sequence_consent_at end,
+      unsubscribed_at = case when excluded.enabled then null else now() end, updated_at = now();
+  if not p_enabled then
+    update seller_activation_private.reminders set status = 'skipped', last_error = 'Unsubscribed'
+      where user_id = (select auth.uid()) and kind in
+        ('no_claimed_app','unverified_domain','no_revenue','no_traffic','valuation_no_listing')
+        and status = 'queued';
+  end if;
+end $$;
+
 alter table seller_activation_private.reminders add column lifecycle_stage smallint not null default 0
   check (lifecycle_stage in (0, 3, 7));
 
@@ -10,6 +34,7 @@ create or replace function seller_activation_private.is_lifecycle_eligible(
   p_kind text, p_user_id uuid, p_app_id uuid, p_source_at timestamptz
 ) returns boolean language plpgsql stable security definer set search_path = '' as $$
 declare c seller_activation_private.lifecycle_control; v_email text; v_optin_at timestamptz;
+  v_sequence_consent_at timestamptz;
 begin
   select * into c from seller_activation_private.lifecycle_control where singleton;
   if c.mode = 'disabled' or (c.mode = 'production' and c.production_approved_at is null)
@@ -18,9 +43,11 @@ begin
     then return false; end if;
   if not exists (select 1 from seller_activation_private.lifecycle_campaign_control campaign
     where campaign.kind = p_kind and campaign.enabled) then return false; end if;
-  select p.enabled_at into v_optin_at from public.founder_lifecycle_email_preferences p
+  select p.enabled_at, p.sequence_consent_at into v_optin_at, v_sequence_consent_at
+    from public.founder_lifecycle_email_preferences p
     where p.user_id = p_user_id and p.enabled;
-  if v_optin_at is null or greatest(p_source_at, v_optin_at) < c.cohort_after then return false; end if;
+  if v_optin_at is null or v_sequence_consent_at is null
+    or greatest(p_source_at, v_optin_at) < c.cohort_after then return false; end if;
   select lower(email) into v_email from auth.users
     where id = p_user_id and email_confirmed_at is not null and deleted_at is null
       and not coalesce(is_anonymous, false);
@@ -130,6 +157,7 @@ declare c seller_activation_private.lifecycle_control; candidate record;
   v_token text; v_base_key text; v_key text; v_stage smallint;
   v_first seller_activation_private.reminders;
   v_day_three seller_activation_private.reminders;
+  v_sequence_consent_at timestamptz;
   inserted integer := 0;
 begin
   select * into c from seller_activation_private.lifecycle_control where singleton for update;
@@ -167,6 +195,10 @@ begin
       v_stage := 0;
     else
       if v_first.sent_at is null then continue; end if;
+      select sequence_consent_at into v_sequence_consent_at
+        from public.founder_lifecycle_email_preferences
+        where user_id = candidate.user_id and enabled;
+      if v_sequence_consent_at is null or v_first.sent_at < v_sequence_consent_at then continue; end if;
       select * into v_day_three from seller_activation_private.reminders where event_key = v_base_key || ':3';
       if v_day_three.id is null then
         if v_first.sent_at > now() - interval '3 days' then continue; end if;
@@ -237,4 +269,59 @@ begin
   return jsonb_build_object('id', r.id, 'kind', r.kind, 'recipient', recipient,
     'app_id', v_app_id, 'app_name', v_app_name, 'lifecycle_stage', r.lifecycle_stage,
     'unsubscribe_token', r.unsubscribe_token);
+end $$;
+
+-- Count only people who explicitly accepted the three-message sequence.
+create or replace function public.rocket_admin_founder_lifecycle_email_metrics() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare c seller_activation_private.lifecycle_control;
+begin
+  if not public.is_rocket_admin() then raise exception 'Admin access denied' using errcode = '42501'; end if;
+  select * into c from seller_activation_private.lifecycle_control where singleton;
+  return jsonb_build_object('mode', c.mode, 'cohort_after', c.cohort_after,
+    'campaign_controls', (select jsonb_object_agg(kind, enabled)
+      from seller_activation_private.lifecycle_campaign_control),
+    'opted_in', (select count(*) from public.founder_lifecycle_email_preferences where enabled and sequence_consent_at is not null),
+    'queued', (select count(*) from seller_activation_private.reminders where kind not in
+      ('seller_draft','domain_verification') and status = 'queued'),
+    'sent', (select count(*) from seller_activation_private.reminders where kind not in
+      ('seller_draft','domain_verification') and sent_at is not null),
+    'delivered', (select count(*) from seller_activation_private.reminders where kind not in
+      ('seller_draft','domain_verification') and delivered_at is not null),
+    'clicked', (select count(*) from seller_activation_private.reminders where kind not in
+      ('seller_draft','domain_verification') and clicked_at is not null),
+    'bounced', (select count(*) from seller_activation_private.reminders where kind not in
+      ('seller_draft','domain_verification') and bounced_at is not null),
+    'complained', (select count(*) from seller_activation_private.reminders where kind not in
+      ('seller_draft','domain_verification') and complained_at is not null),
+    'unsubscribed', (select count(*) from public.founder_lifecycle_email_preferences
+      where unsubscribed_at is not null),
+    'by_kind', (select coalesce(jsonb_object_agg(kind, metrics), '{}'::jsonb) from (
+      select r.kind, jsonb_build_object(
+        'queued', count(*) filter (where r.status = 'queued'),
+        'sent', count(*) filter (where r.sent_at is not null),
+        'delivered', count(*) filter (where r.delivered_at is not null),
+        'clicked', count(*) filter (where r.clicked_at is not null),
+        'post_click_actions', count(*) filter (where r.clicked_at is not null and (
+          (r.kind = 'no_claimed_app' and exists (select 1 from public.app_jobs j
+            where j.user_id = r.user_id and j.created_at between r.clicked_at and r.clicked_at + interval '14 days'))
+          or (r.kind = 'unverified_domain' and exists (select 1 from public.app_owners o
+            where o.user_id = r.user_id and o.app_id = r.app_id and o.verification_level = 'domain_verified'
+              and o.verified_at between r.clicked_at and r.clicked_at + interval '14 days'))
+          or (r.kind = 'no_revenue' and (exists (select 1 from public.app_revenue_bindings b
+            where b.owner_user_id = r.user_id and b.app_id = r.app_id
+              and b.updated_at between r.clicked_at and r.clicked_at + interval '14 days')
+            or exists (select 1 from public.app_verified_revenue_sources s
+              where s.owner_user_id = r.user_id and s.app_id = r.app_id
+                and s.updated_at between r.clicked_at and r.clicked_at + interval '14 days')))
+          or (r.kind = 'no_traffic' and exists (select 1 from public.app_data_connections d
+            where d.owner_user_id = r.user_id and d.app_id = r.app_id and d.status = 'active'
+              and d.updated_at between r.clicked_at and r.clicked_at + interval '14 days'))
+          or (r.kind = 'valuation_no_listing' and exists (select 1 from public.rocket_acquisition_listings l
+            where l.seller_user_id = r.user_id and l.status <> 'not_for_sale'
+              and l.updated_at between r.clicked_at and r.clicked_at + interval '14 days'))
+        ))) as metrics
+      from seller_activation_private.reminders r
+      where r.kind not in ('seller_draft','domain_verification') group by r.kind
+    ) by_kind));
 end $$;
