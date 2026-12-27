@@ -346,7 +346,7 @@ async function handle(request: Request) {
     if (!secret || secret.length < 32 || request.headers.get("x-rocket-sync-secret") !== secret)
       return fail("Unauthorized", 401);
     if (revenueEnv("STRIPE_REVENUE_LIVE_ENABLED") !== "true")
-      return json({ skipped: "Live revenue verification is disabled" });
+      return fail("Live revenue verification is disabled", 503);
     let lastId: string | null = null;
     let attempted = 0, succeeded = 0, failed = 0;
     for (;;) {
