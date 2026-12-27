@@ -56,7 +56,7 @@ export default function AppRevenue() {
       body: { action, app_id: id, installation, ...extra },
     });
     if (requestError || data?.error) {
-      trackVerificationFailure("revenue", "stripe", action, id);
+      if (id) trackVerificationFailure("revenue", "stripe", action, id);
       throw new Error(data?.error || await edgeFunctionErrorMessage(requestError, "Stripe revenue request failed"));
     }
     trackVerificationResult("revenue", "stripe", action, data, id, extra);
