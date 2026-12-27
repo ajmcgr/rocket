@@ -25,10 +25,10 @@ export const Route = createFileRoute("/marketplace")({
   },
   head: () => ({
     meta: [
-      { title: "Software Businesses for Sale | Rocket Marketplace" },
-      { name: "description", content: "Explore public software businesses for sale and open to offers on Rocket. Review app details and connect with founders." },
-      { property: "og:title", content: "Software Businesses for Sale | Rocket Marketplace" },
-      { property: "og:description", content: "Explore public software businesses for sale and open to offers on Rocket. Review app details and connect with founders." },
+      { title: "Startups for Sale | Rocket Marketplace" },
+      { name: "description", content: "Explore startups for sale and open to offers on Rocket. Review app details and connect with founders." },
+      { property: "og:title", content: "Startups for Sale | Rocket Marketplace" },
+      { property: "og:description", content: "Explore startups for sale and open to offers on Rocket. Review app details and connect with founders." },
       { property: "og:url", content: "https://tryrocket.ai/marketplace" },
     ],
     links: [{ rel: "canonical", href: "https://tryrocket.ai/marketplace" }],
