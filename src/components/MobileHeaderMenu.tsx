@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/sheet";
 
 const promoLinks = [
+  { label: "Submit", to: "/submit" },
   { label: "Buy", to: "/marketplace" },
   { label: "Sell", to: "/sell" },
   { label: "Advertise", to: "/advertise" },
@@ -118,9 +119,9 @@ export default function MobileHeaderMenu({
         </SheetHeader>
 
         <div className="px-3 pb-6">
-          <p className={menuHeadingClass}>Buy, sell and advertise</p>
+          <p className={menuHeadingClass}>Submit, buy, sell and advertise</p>
           <nav
-            aria-label="Mobile buy sell advertise"
+            aria-label="Mobile submit buy sell advertise"
             className="space-y-0.5"
           >
             {promoLinks.map(({ label, to }) => (

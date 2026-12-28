@@ -63,11 +63,8 @@ describe("Rocket app submission", () => {
       name: "Already listed on Rocket?",
     });
     const mcp = screen.getByRole("region", { name: "Rocket MCP" });
-    expect(
-      screen
-        .getByRole("link", { name: "Find & Claim Your App →" })
-        .getAttribute("href"),
-    ).toBe("/discover?view=all");
+    expect(screen.getByRole("textbox", { name: "App name or website" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Find my app →" })).toBeTruthy();
     expect(
       submission.compareDocumentPosition(mcp) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -76,6 +73,15 @@ describe("Rocket app submission", () => {
       mcp.compareDocumentPosition(claim) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(mocks.invoke).not.toHaveBeenCalled();
+  });
+  it("restores a saved submission and offers a direct resume link", async () => {
+    sessionStorage.setItem("rocket:app-submission-v2", JSON.stringify({
+      url: "https://example.com", importUrl: "https://example.com",
+      details: { ...emptySubmission(), name: "Existing draft" }, step: 0, editing: true,
+    }));
+    await mount();
+    expect(screen.getByRole("link", { name: "Continue saved draft →" }).getAttribute("href")).toBe("#submission-draft");
+    expect(screen.getByDisplayValue("Existing draft")).toBeTruthy();
   });
   afterEach(() => {
     cleanup();

@@ -12,6 +12,7 @@ import { recordDiscoverySearch, recordDiscoverySurfaceView } from "@/lib/discove
 import { track } from "@/lib/analytics";
 import { sellerAttribution } from "@/lib/sellerAttribution";
 import { useAuth } from "@/contexts/AuthContext";
+import DeveloperOnboardingPrompt from "@/components/DeveloperOnboardingPrompt";
 
 export default function Home({ data, stats }: { data: Promise<HomeData>; stats: Promise<Stats | null> }) {
   const [query, setQuery] = useState("");
@@ -43,6 +44,9 @@ export default function Home({ data, stats }: { data: Promise<HomeData>; stats: 
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-neutral-600 sm:text-lg">
               The open app platform for builders. Showcase your apps, grow your developer reputation and monetize what you build.
+            </p>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-neutral-600">
+              Add your app for free, or claim a listing that is already here. Verify your website to manage its profile.
             </p>
             <form
               onSubmit={search}
@@ -79,8 +83,12 @@ export default function Home({ data, stats }: { data: Promise<HomeData>; stats: 
                 Sell my app
               </Link>
             </div>
+            <Link to="/discover?view=all" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-[#167ac6] hover:underline">
+              Already listed? Find and claim your app →
+            </Link>
           </section>
         )}
+        {user && <DeveloperOnboardingPrompt userId={user.id} />}
         {!user && (
           <Suspense fallback={null}>
             <Await promise={stats}>{(resolved) => resolved && <HomeStats stats={resolved} />}</Await>
@@ -114,8 +122,8 @@ export default function Home({ data, stats }: { data: Promise<HomeData>; stats: 
               Your app belongs on the open web.
             </h2>
             <p className="mt-4 max-w-2xl leading-relaxed text-neutral-700 dark:text-neutral-200">
-              Give people a clear place to find your app, show what you can
-              verify, and connect to Rocket where it fits.
+              Submit your app for free or claim an existing listing. Verify ownership,
+              then choose which supported performance metrics to share.
             </p>
           </div>
           <div className="mt-9 grid gap-6 border-t border-neutral-950/15 pt-8 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/20">
@@ -123,22 +131,22 @@ export default function Home({ data, stats }: { data: Promise<HomeData>; stats: 
               {
                 label: "Submit",
                 emoji: "🚀",
-                copy: "Add your app to Rocket.",
+                copy: "Publish a free app profile, or claim one already on Rocket.",
               },
               {
                 label: "Verify",
                 emoji: "✅",
-                copy: "Build trust with details you choose to share.",
+                copy: "Verify website control to manage your app profile.",
               },
               {
                 label: "Connect",
                 emoji: "🔗",
-                copy: "Use Rocket identity and payment integrations where supported.",
+                copy: "Optionally connect analytics or revenue. You choose which supported metrics appear publicly.",
               },
               {
                 label: "Grow",
                 emoji: "📈",
-                copy: "Help more people discover your app.",
+                copy: "Keep your profile current and help people discover what you build.",
               },
             ].map(({ label, emoji, copy }) => (
               <div key={label}>
@@ -157,6 +165,9 @@ export default function Home({ data, stats }: { data: Promise<HomeData>; stats: 
             className="mt-9 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#167ac6] px-5 text-sm font-semibold text-white transition hover:bg-[#1268aa] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300"
           >
             Submit my app <span aria-hidden="true">→</span>
+          </Link>
+          <Link to="/discover?view=all" className="ml-0 mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-[#167ac6] hover:underline sm:ml-5 sm:mt-9">
+            Find and claim my app →
           </Link>
         </section>
         <HomeStory />

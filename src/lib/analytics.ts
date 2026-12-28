@@ -50,6 +50,7 @@ export type AnalyticsEvent =
   | "organic_template_cta"
   | "discovery_search"
   | "homepage_submit_cta_clicked"
+  | "developer_onboarding_cta_clicked"
   | "homepage_sell_cta_clicked"
   | "discovery_view_selected"
   | "discovery_category_selected"
