@@ -1,4 +1,4 @@
-import { trackVerificationJourney, trackVerificationResult } from "@/lib/verificationAnalytics";
+import { trackVerificationFailure, trackVerificationJourney, trackVerificationResult } from "@/lib/verificationAnalytics";
 import VerificationProgress from "./VerificationProgress";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,7 +43,10 @@ export function RevenueCatConnection({ appId }: { appId: string }) {
     const { data, error: requestError } = await supabase.functions.invoke("rocket-revenuecat", {
       body: { action, app_id: appId, ...extra },
     });
-    if (requestError || data?.error) throw new Error(data?.error || await edgeFunctionErrorMessage(requestError, "RevenueCat request failed"));
+    if (requestError || data?.error) {
+      trackVerificationFailure("revenue", "revenuecat", action, appId);
+      throw new Error(data?.error || await edgeFunctionErrorMessage(requestError, "RevenueCat request failed"));
+    }
     trackVerificationResult("revenue", "revenuecat", action, data, appId, extra);
     return data;
   }, [appId]);

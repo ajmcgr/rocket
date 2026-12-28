@@ -6,7 +6,7 @@ import { RevenueCatConnection } from "@/components/RevenueCatConnection";
 import { AlternativeRevenueConnection } from "@/components/AlternativeRevenueConnection";
 import { VerifiedProviderSelection } from "@/components/VerifiedProviderSelection";
 import VerificationProgress from "@/components/VerificationProgress";
-import { trackVerificationEntry, trackVerificationResult } from "@/lib/verificationAnalytics";
+import { trackVerificationEntry, trackVerificationFailure, trackVerificationResult } from "@/lib/verificationAnalytics";
 import "./AppVerification.css";
 
 type RevenueScope = "account" | "products";
@@ -55,7 +55,10 @@ export default function AppRevenue() {
     const { data, error: requestError } = await supabase.functions.invoke("rocket-stripe-revenue", {
       body: { action, app_id: id, installation, ...extra },
     });
-    if (requestError || data?.error) throw new Error(data?.error || await edgeFunctionErrorMessage(requestError, "Stripe revenue request failed"));
+    if (requestError || data?.error) {
+      if (id) trackVerificationFailure("revenue", "stripe", action, id);
+      throw new Error(data?.error || await edgeFunctionErrorMessage(requestError, "Stripe revenue request failed"));
+    }
     trackVerificationResult("revenue", "stripe", action, data, id, extra);
     return data;
   }, [id, installation]);
@@ -84,7 +87,7 @@ export default function AppRevenue() {
     <Link to="/my-apps" className="text-sm text-sky-700">← My Apps</Link>
     <h1 className="mt-5 font-display text-3xl">Verify your app's revenue.</h1>
     <p className="mt-2 text-sm text-neutral-600">Connect a supported revenue provider to build trust with customers and other developers. Demonstrate genuine traction, strengthen your public app profile, and share verified achievements. Revenue amounts stay private unless you choose Range or Exact.</p>
-    <p className="mt-2 text-xs text-neutral-500">Apps with publicly shared verified traction may be considered for Rocket editorial features. Placement is never guaranteed. Verification does not change payments or Buy with Rocket checkout.</p>
+    <p className="mt-2 text-xs text-neutral-500">Verification does not change payments or Buy with Rocket checkout.</p>
     {id && <VerifiedProviderSelection key={status?.connection?.last_successful_sync || id} appId={id} kind="revenue" />}
     {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
     {notice && <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">{notice}</p>}

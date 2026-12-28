@@ -3,6 +3,7 @@ import { Link } from "@/lib/router-compat";
 import { useAuth } from "@/contexts/AuthContext";
 import { loadMyApps } from "@/lib/myApps";
 import type { MyApp } from "@/components/AppJourney";
+import { trackVerificationJourney } from "@/lib/verificationAnalytics";
 
 /** Ephemeral guidance after success, never a replacement for ownership checks. */
 export default function DeveloperActivationNextSteps({ appId, item }: { appId: string; item?: MyApp | null }) {
@@ -28,8 +29,8 @@ export default function DeveloperActivationNextSteps({ appId, item }: { appId: s
     <ul className="mt-3 space-y-3 text-sm">
       <li><Link to="/settings/profile" className="font-semibold text-sky-800 dark:text-sky-300 hover:underline">Complete your developer profile →</Link><p className="text-neutral-600">Give your apps a recognizable builder identity.</p></li>
       {eligible ? <>
-        <li><Link to={`/my-apps/${appId}/analytics`} className="font-semibold text-sky-800 dark:text-sky-300 hover:underline">Connect analytics →</Link><p className="text-neutral-600">Verify real traffic with an available analytics provider.</p></li>
-        <li><Link to={`/my-apps/${appId}/revenue`} className="font-semibold text-sky-800 dark:text-sky-300 hover:underline">Connect revenue →</Link><p className="text-neutral-600">Choose a supported revenue source in your app settings. Stripe remains subject to its availability gate.</p></li>
+        <li><Link to={`/my-apps/${appId}/analytics`} onClick={() => trackVerificationJourney("verification_cta_clicked", { appId, kind: "analytics", provider: "all" }, { surface: "submission_success" })} className="font-semibold text-sky-800 dark:text-sky-300 hover:underline">Connect analytics →</Link><p className="text-neutral-600">Verify real traffic with an available analytics provider.</p></li>
+        <li><Link to={`/my-apps/${appId}/revenue`} onClick={() => trackVerificationJourney("verification_cta_clicked", { appId, kind: "revenue", provider: "all" }, { surface: "submission_success" })} className="font-semibold text-sky-800 dark:text-sky-300 hover:underline">Connect revenue →</Link><p className="text-neutral-600">Choose a supported revenue source in your app settings. Stripe remains subject to its availability gate.</p></li>
       </> : <li><Link to={`/apps/add?app=${encodeURIComponent(appId)}`} className="font-semibold text-sky-800 dark:text-sky-300 hover:underline">Verify your domain →</Link><p className="text-neutral-600">Analytics and revenue connections require eligible app ownership.</p></li>}
       <li><strong>Share your listing</strong><p className="text-neutral-600">Use Share to show your app and the verified metrics you choose to make public.</p></li>
     </ul>

@@ -1,4 +1,4 @@
-import { trackVerificationResult } from "@/lib/verificationAnalytics";
+import { trackVerificationFailure, trackVerificationResult } from "@/lib/verificationAnalytics";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { edgeFunctionErrorMessage } from "@/lib/edgeFunctionError";
@@ -23,8 +23,10 @@ export function PostHogAnalytics({ appId }: { appId: string }) {
     const { data, error: invokeError } = await supabase.functions.invoke("rocket-posthog", {
       body: { action, app_id: appId, ...extra },
     });
-    if (invokeError || data?.error) throw new Error(data?.error
-      || await edgeFunctionErrorMessage(invokeError, "PostHog request failed"));
+    if (invokeError || data?.error) {
+      trackVerificationFailure("analytics", "posthog", action, appId);
+      throw new Error(data?.error || await edgeFunctionErrorMessage(invokeError, "PostHog request failed"));
+    }
     trackVerificationResult("analytics", "posthog", action, data, appId, extra);
     return data;
   }, [appId]);

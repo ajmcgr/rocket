@@ -11,12 +11,12 @@ export default function FounderLifecycleEmailPreference() {
   useEffect(() => {
     let active = true;
     if (!user) { setLoading(false); return; }
-    void (supabase as any).from("founder_lifecycle_email_preferences").select("enabled")
+    void (supabase as any).from("founder_lifecycle_email_preferences").select("enabled,sequence_consent_at")
       .eq("user_id", user.id).maybeSingle()
       .then(({ data, error: loadError }: any) => {
         if (!active) return;
         if (loadError) setError("Couldn't load founder email preference. Refresh to try again.");
-        else setEnabled(data?.enabled === true);
+        else setEnabled(data?.enabled === true && Boolean(data?.sequence_consent_at));
         setLoading(false);
       }).catch(() => {
         if (active) { setError("Couldn't load founder email preference. Refresh to try again."); setLoading(false); }
@@ -39,7 +39,7 @@ export default function FounderLifecycleEmailPreference() {
     <div className="flex items-center justify-between gap-4">
       <div>
         <p id="founder-lifecycle-email-label" className="text-sm text-neutral-700 dark:text-neutral-200">Founder progress emails</p>
-        <p id="founder-lifecycle-email-description" className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">Optional, single reminders to add or verify an app, connect business data, or continue a valuation. At most one per week. Off by default.</p>
+        <p id="founder-lifecycle-email-description" className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">Optional founder progress emails for your next incomplete step: one when eligible, then at most one after three days and one after seven days. You can switch them off anytime. Off by default.</p>
       </div>
       <button type="button" role="switch" aria-checked={enabled} aria-labelledby="founder-lifecycle-email-label"
         aria-describedby="founder-lifecycle-email-description" disabled={!user || loading || saving || !!error}

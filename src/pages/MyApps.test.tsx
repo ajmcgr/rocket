@@ -100,7 +100,7 @@ describe("My Apps next actions", () => {
       expect(container.textContent).not.toContain("Your domain is verified");
       expect(container.textContent).toContain("Claim pending");
       expect(container.textContent).toContain("Next: Claim and verify");
-      expect(container.textContent).toContain("Review acquisition readiness");
+      expect(container.textContent).toContain("Continue developer setup");
       expect(
         container.querySelector('[aria-label="Owned app analytics preview"]'),
       ).toBeNull();

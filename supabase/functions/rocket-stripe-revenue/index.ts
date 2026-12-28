@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.101.1";
+import { shouldSyncStripeBinding } from "../_shared/stripeSyncSchedule.ts";
 import { calculateSubscriptionMrr, MRR_CALCULATION_VERSION, type MappedPrice,
   type RevenueSubscription, type RevenueItem } from "../_shared/stripeRevenueMrr.ts";
 import { revenueMode, revenueOAuthConfig, validateRevenueTokens, revenueInstallationMode,
@@ -341,6 +342,50 @@ async function handle(request: Request) {
   if (request.method !== "POST") return fail("Method not allowed", 405);
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return fail("Invalid request"); }
+  if (body.action === "scheduled_sync") {
+    // Reuse the existing provider sync credential, already configured on both
+    // the GA4 GitHub schedule and Supabase project. No new secret rollout.
+    const secret = Deno.env.get("ROCKET_GA4_SYNC_SECRET");
+    if (!secret || secret.length < 32 || request.headers.get("x-rocket-sync-secret") !== secret)
+      return fail("Unauthorized", 401);
+    if (revenueEnv("STRIPE_REVENUE_LIVE_ENABLED") !== "true")
+      return fail("Live revenue verification is disabled", 503);
+    let lastId: string | null = null;
+    let attempted = 0, succeeded = 0, failed = 0;
+    for (;;) {
+      let query = service.from("app_revenue_bindings")
+        .select("app_id,connection_id,owner_user_id").order("app_id").limit(50);
+      if (lastId) query = query.gt("app_id", lastId);
+      const found = await query;
+      if (found.error) throw found.error;
+      const bindings = found.data || [];
+      // A Stripe account can back multiple apps. Process each binding in order
+      // so refresh-token rotation cannot race with another app on that account.
+      for (const binding of bindings) {
+        let counted = false;
+        try {
+          const row = await connection(binding.connection_id);
+          if (!row || !row.livemode || !["active", "error"].includes(row.status)) continue;
+          const latest = await service.from("app_revenue_metric_points")
+            .select("observed_at").eq("app_id", binding.app_id)
+            .eq("connection_id", binding.connection_id)
+            .order("observed_at", { ascending: false }).limit(1);
+          if (latest.error) throw latest.error;
+          if (!shouldSyncStripeBinding(row.status, latest.data?.[0]?.observed_at ?? null)) continue;
+          attempted++;
+          counted = true;
+          await sync(binding.app_id, binding.owner_user_id);
+          succeeded++;
+        } catch {
+          if (!counted) attempted++;
+          failed++;
+        }
+      }
+      if (bindings.length < 50) break;
+      lastId = bindings[bindings.length - 1].app_id;
+    }
+    return json({ attempted, succeeded, failed }, failed ? 503 : 200);
+  }
   const userId = await currentUser(request);
   if (body.action === "installation_apps") {
     const owners = await service.from("app_owners").select("app_id")

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.101.1";
+import { posthogNeedsReauthorization, posthogTokenError } from "../_shared/posthogOAuthErrors.ts";
 
 // PostHog is a separate traffic source. A connection never changes the active
 // GA4 choice; a completed-day sync and an explicit owner switch are required.
@@ -59,7 +60,15 @@ async function tokenRequest(region: string, body: URLSearchParams) {
   const response = await fetch(hostFor(region) + "/oauth/token/", { method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" }, body,
     signal: AbortSignal.timeout(15_000) });
-  if (!response.ok) throw new Error("PostHog authorization failed; reconnect");
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+    const code = typeof payload.error === "string" && /^[a-z_]{3,40}$/.test(payload.error)
+      ? payload.error : null;
+    // Status and OAuth error code are sufficient for diagnosis; never log tokens
+    // or the provider response body.
+    console.error("rocket_posthog_token_failure", { region, status: response.status, code });
+    throw new Error(posthogTokenError(response.status, code));
+  }
   return await response.json() as Record<string, unknown>;
 }
 async function refreshedAccess(row: Record<string, unknown>) {
@@ -246,7 +255,8 @@ async function handle(request: Request) {
       if (found.error) throw found.error;
       const candidates = found.data || [];
       for (let index = 0; index < candidates.length; index += 5) {
-        results.push(...await Promise.allSettled(candidates.slice(index, index + 5).map(sync)));
+        results.push(...await Promise.allSettled(candidates.slice(index, index + 5)
+          .filter((row) => !posthogNeedsReauthorization(row.last_error)).map(sync)));
       }
       if (candidates.length < 50) break;
       lastId = candidates[candidates.length - 1].id;

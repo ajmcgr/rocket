@@ -23,6 +23,11 @@ export function trackVerificationEntry(appId: string, kind: Kind) {
   } catch { /* telemetry is optional */ }
   trackVerificationJourney("verification_entry_viewed", { appId, kind, provider: "all" });
 }
+export function trackVerificationFailure(kind: Kind, provider: string, action: string, appId: string) {
+  if (action === "status") return;
+  // Never send provider errors, token values, account IDs, or financial data.
+  trackVerificationJourney("verification_connection_failed", { appId, kind, provider }, { stage: action });
+}
 // Called only after an authenticated provider handler returned without error.
 // Deliberately never forward the response, app/owner IDs, provider, credentials,
 // values, connection status or sync timestamps to a third-party tracker.
