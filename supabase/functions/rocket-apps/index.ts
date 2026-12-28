@@ -9,6 +9,7 @@ import {
 import { geminiText, hasGeminiKey } from "../_shared/gemini.ts";
 import {
   validateSubmission,
+  validateOwnerPlatforms,
   type SubmissionDetails,
 } from "../_shared/appSubmission.ts";
 import { APP_CATEGORIES } from "../_shared/appCategories.ts";
@@ -1127,6 +1128,7 @@ Deno.serve(async (req) => {
         const displayName = text(body.name, 121);
         const description = text(body.description, 2001);
         const category = text(body.category, 81);
+        const platforms = body.platforms === undefined ? undefined : validateOwnerPlatforms(body.platforms);
         const pricing = text(body.pricing_display, 61);
         const developerHandle = text(body.developer_handle, 31).replace(
           /^@/,
@@ -1211,6 +1213,7 @@ Deno.serve(async (req) => {
             display_name: displayName,
             description,
             category: category || null,
+            ...(platforms === undefined ? {} : { platforms }),
             logo_url: logoUrl,
             pricing_display: pricing || null,
             developer_handle: developerHandle || null,

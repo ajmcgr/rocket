@@ -4,6 +4,7 @@ import {
   submissionWebsite,
   submissionSlug,
   validateSubmission,
+  validateOwnerPlatforms,
   youtubeUrl,
 } from "../../supabase/functions/_shared/appSubmission";
 const valid = () => ({
@@ -67,6 +68,12 @@ describe("complete submission validation", () => {
       { screenshots: Array(7).fill("https://example.com/image.png") },
     ])
       expect(() => validateSubmission({ ...valid(), ...patch })).toThrow();
+  });
+  it("accepts owner platform edits without accepting unknown or duplicate values", () => {
+    expect(validateOwnerPlatforms(["web", "ios"])).toEqual(["web", "ios"]);
+    expect(validateOwnerPlatforms([])).toEqual([]); // Existing listings may have no platform yet.
+    for (const value of [null, "web", ["other"], ["web", "web"], ["web", null]])
+      expect(() => validateOwnerPlatforms(value)).toThrow("Choose valid platforms");
   });
   it("normalizes website URLs and rejects invalid/private/protocol-confused input",()=>{
     expect(submissionWebsite(" example.com/path ")).toBe("https://example.com/path");

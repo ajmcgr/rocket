@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { loadAppMedia } from "@/lib/appMedia";
 import { availableCategories } from "@/lib/appCategories";
+import { SUBMISSION_PLATFORMS } from "../../supabase/functions/_shared/appSubmission";
 import MarketplaceDetailsEditor from "@/components/MarketplaceDetailsEditor";
 
 type App = Tables<"public_apps">;
@@ -16,6 +17,7 @@ export default function EditAppProfile() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
+  const [platforms, setPlatforms] = useState<string[]>([]);
   const [logo, setLogo] = useState("");
   const [pricing, setPricing] = useState("");
   const [developerHandle, setDeveloperHandle] = useState("");
@@ -54,6 +56,8 @@ export default function EditAppProfile() {
           setName(item.name);
           setDescription(item.description || "");
           setCategory(item.categories[0] || "");
+          setPlatforms([...new Set(item.platforms.map((platform) => platform.toLowerCase()))]
+            .filter((platform) => SUBMISSION_PLATFORMS.some((option) => option.id === platform)));
           setLogo(item.logo_url || "");
         }
         setPricing(presentation.data?.pricing_display || "");
@@ -96,6 +100,7 @@ export default function EditAppProfile() {
           name,
           description,
           category,
+          platforms,
           logo_url: logo,
           pricing_display: pricing,
           developer_handle: developerHandle.replace(/^@/, ""),
@@ -205,6 +210,25 @@ export default function EditAppProfile() {
               {availableCategories(category ? [category] : []).map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
           </label>
+          <fieldset className="text-sm">
+            <legend className="font-medium">Available on</legend>
+            <p className="mt-1 text-xs text-neutral-500">Choose the platforms where people can use your app.</p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
+              {SUBMISSION_PLATFORMS.map(({ id: platform, label }) => (
+                <label key={platform} className="inline-flex min-h-11 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={platforms.includes(platform)}
+                    onChange={() => setPlatforms((current) => current.includes(platform)
+                      ? current.filter((value) => value !== platform)
+                      : [...current, platform])}
+                    className="h-4 w-4 accent-sky-700"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <label className="block text-sm font-medium">
             Logo URL
             <input
