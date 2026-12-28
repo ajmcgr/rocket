@@ -187,6 +187,8 @@ export default function LaunchPreview() {
   const [ready, setReady] = useState(false);
   const [replaceImport, setReplaceImport] = useState(false);
   const [mcpCopied, setMcpCopied] = useState(false);
+  const [claimQuery, setClaimQuery] = useState("");
+  const [restoredDraft, setRestoredDraft] = useState<"details" | "website" | null>(null);
   const [urlError, setUrlError] = useState("");
   const currentUrl = useRef(importUrl);
   currentUrl.current = importUrl;
@@ -212,6 +214,9 @@ export default function LaunchPreview() {
         sessionStorage.getItem(DRAFT_KEY) || "null",
       ) as Draft | null;
       if (saved?.details && typeof saved.url === "string") {
+        const meaningful = Object.entries(saved.details).some(([key, value]) => key !== "submission_type" && (Array.isArray(value) ? value.length > 0 : Boolean(value)));
+        if (meaningful && saved.editing) setRestoredDraft("details");
+        else if (saved.url || saved.importUrl) setRestoredDraft("website");
         setUrl(saved.url);
         setImportUrl(saved.importUrl ?? saved.url);
         setDetails({
@@ -582,6 +587,12 @@ export default function LaunchPreview() {
             publish—no launch date or queue.
           </p>
         </header>
+        {restoredDraft && (
+          <div role="status" className="mt-6 flex flex-col gap-3 rounded-xl border border-[#167ac6]/30 bg-[#167ac6]/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <p className="font-medium">Your unfinished submission was restored on this device.</p>
+            <a href={editing && restoredDraft === "details" ? "#submission-draft" : "#app-website-section"} className="inline-flex min-h-11 items-center font-semibold text-[#167ac6] hover:underline">Continue saved draft →</a>
+          </div>
+        )}
         <AlertDialog open={replaceImport} onOpenChange={setReplaceImport}>
           <AlertDialogContent className="text-foreground">
             <AlertDialogHeader><AlertDialogTitle>Replace current draft?</AlertDialogTitle>
@@ -591,6 +602,7 @@ export default function LaunchPreview() {
           </AlertDialogContent>
         </AlertDialog>
         <section
+          id="app-website-section"
           className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6"
           aria-label="AI-assisted app submission"
         >
@@ -673,7 +685,7 @@ export default function LaunchPreview() {
         </section>
         <section
           aria-labelledby="find-claim-title"
-          className="mt-4 flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+          className="mt-4 rounded-2xl border border-border bg-card p-5 sm:p-6"
         >
           <div>
             <h2 id="find-claim-title" className={sectionHeadingClass}>
@@ -684,12 +696,11 @@ export default function LaunchPreview() {
               build your developer reputation and unlock more features.
             </p>
           </div>
-          <Link
-            to="/discover?view=all"
-            className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-[#167ac6] hover:underline"
-          >
-            Find &amp; Claim Your App →
-          </Link>
+          <form onSubmit={(event) => { event.preventDefault(); const term = claimQuery.trim(); navigate(term ? `/discover?q=${encodeURIComponent(term)}` : "/discover?view=all"); }} className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <label htmlFor="claim-app-search" className="sr-only">App name or website</label>
+            <input id="claim-app-search" value={claimQuery} onChange={(event) => setClaimQuery(event.target.value)} placeholder="Search by app name or website" className={`${inputClass} mt-0 flex-1`} />
+            <button type="submit" className={secondary}>Find my app →</button>
+          </form>
         </section>
         {error && (
           <div
@@ -762,6 +773,7 @@ export default function LaunchPreview() {
         )}
         {editing && (
           <form
+            id="submission-draft"
             onSubmit={next}
             className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-8"
           >

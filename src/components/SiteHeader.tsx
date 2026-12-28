@@ -94,6 +94,7 @@ const sections: { heading: string; items: NavItem[] }[] = [
   },
 ];
 const headerPromoLinks = [
+  { label: "Submit", to: "/submit" },
   { label: "Buy", to: "/marketplace" },
   { label: "Sell", to: "/sell" },
   { label: "Advertise", to: "/advertise" },
@@ -396,7 +397,7 @@ export default function SiteHeader({
           )}
           <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap xl:col-start-3 xl:ml-0 xl:justify-self-end">
             <nav
-              aria-label="Buy, sell and advertise"
+              aria-label="Submit, buy, sell and advertise"
               className="hidden items-center gap-1 lg:flex"
             >
               {headerPromoLinks.map(({ label, to }) => (

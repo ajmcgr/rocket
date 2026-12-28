@@ -41,7 +41,7 @@ describe("Sidebar destinations", () => {
     expect((await screen.findByRole("menuitem", { name: "Inbox" })).getAttribute("href")).toBe("/inbox");
   });
 
-  it("shows Buy, Sell and Advertise links in the header pointing at their pages", async () => {
+  it("shows Submit, Buy, Sell and Advertise links in the header pointing at their pages", async () => {
     vi.stubGlobal("scrollTo", vi.fn());
     vi.stubGlobal("localStorage", { getItem: vi.fn(() => null), setItem: vi.fn() });
     auth.user = null;
@@ -51,6 +51,7 @@ describe("Sidebar destinations", () => {
       </MemoryRouter>,
     );
     const banner = await screen.findByRole("banner");
+    expect(within(banner).getByRole("link", { name: "Submit" }).getAttribute("href")).toBe("/submit");
     const buy = within(banner).getByRole("link", { name: "Buy" });
     const sell = within(banner).getByRole("link", { name: "Sell" });
     expect(buy.getAttribute("href")).toBe("/marketplace");
@@ -65,7 +66,7 @@ describe("Sidebar destinations", () => {
     ).toBeTruthy();
   });
 
-  it("opens a mobile menu with Buy, Sell and Advertise links", async () => {
+  it("opens a mobile menu with Submit, Buy, Sell and Advertise links", async () => {
     vi.stubGlobal("scrollTo", vi.fn());
     vi.stubGlobal("localStorage", { getItem: vi.fn(() => null), setItem: vi.fn() });
     auth.user = null;
@@ -78,8 +79,9 @@ describe("Sidebar destinations", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     const dialog = await screen.findByRole("dialog");
     const promo = within(dialog).getByRole("navigation", {
-      name: "Mobile buy sell advertise",
+      name: "Mobile submit buy sell advertise",
     });
+    expect(within(promo).getByRole("link", { name: "Submit" }).getAttribute("href")).toBe("/submit");
     expect(
       within(promo).getByRole("link", { name: "Buy" }).getAttribute("href"),
     ).toBe("/marketplace");
