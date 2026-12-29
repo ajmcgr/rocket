@@ -28,24 +28,24 @@ export function developerPromptFor(apps: MyApp[] | null): Prompt {
   };
   const incomplete = apps.find((app) => !["review", "rejected"].includes(app.status) && (!app.owned || app.owner_verification_level !== "domain_verified"));
   if (incomplete) return {
-    title: `Finish setting up ${incomplete.app?.name || "your app"}`,
+    title: "Sell your apps on Rocket",
     description: incomplete.owned
-      ? "Your claim is recorded. Verify control of the app website to access owner features."
-      : "Continue your claim and verify control of the app website to manage its profile.",
+      ? `Verify control of ${incomplete.app?.name || "your app"}'s website before publishing a sale listing.`
+      : `Continue the claim for ${incomplete.app?.name || "your app"} and verify website control before listing it for sale.`,
     action: incomplete.owned ? "Verify domain" : "Continue claim",
     href: `/apps/add?app=${encodeURIComponent(incomplete.app_id)}`,
     stage: incomplete.owned ? "domain_unverified" : "claim_incomplete",
   };
   const verified = apps.find((app) => app.owned && app.owner_verification_level === "domain_verified");
   if (verified) return {
-    title: `Grow ${verified.app?.name || "your app"} on Rocket`,
-    description: "Your domain is verified. You can update your profile and optionally connect analytics or revenue to show supported verified metrics. You choose what appears publicly.",
+    title: "Sell your apps on Rocket",
+    description: `Your domain is verified. Open ${verified.app?.name || "your app"}'s dashboard to create or manage a sale listing. You can optionally connect analytics or revenue, and choose which supported verified metrics appear publicly.`,
     action: "Open app dashboard", href: `/my-apps/${encodeURIComponent(verified.app_id)}`,
     stage: "domain_verified",
   };
   return {
-    title: "Check your app status",
-    description: "Open My Apps to review your ownership status and available next steps.",
+    title: "Sell your apps on Rocket",
+    description: "Open My Apps to review your ownership status and the steps needed before publishing a sale listing.",
     action: "Open My Apps", href: "/your-apps", stage: "status",
   };
 }
