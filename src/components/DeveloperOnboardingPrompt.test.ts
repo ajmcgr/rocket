@@ -10,20 +10,28 @@ const app = (overrides: Partial<MyApp> = {}): MyApp => ({
 describe("developer next-step prompts", () => {
   it("guides new members to submit or claim", () => {
     const prompt = developerPromptFor([]);
+    expect(prompt.title).toBe("Show what you build on Rocket");
     expect(prompt.href).toBe("/submit");
     expect(prompt.secondary?.href).toBe("/discover?view=all");
   });
   it("routes incomplete claims and unverified owners to verification", () => {
-    expect(developerPromptFor([app()]).href).toBe("/apps/add?app=app-1");
-    expect(developerPromptFor([app({ owned: true })]).action).toBe("Verify domain");
+    const pendingClaim = developerPromptFor([app()]);
+    expect(pendingClaim.title).toBe("Sell your apps on Rocket");
+    expect(pendingClaim.href).toBe("/apps/add?app=app-1");
+    const unverifiedOwner = developerPromptFor([app({ owned: true })]);
+    expect(unverifiedOwner.title).toBe("Sell your apps on Rocket");
+    expect(unverifiedOwner.action).toBe("Verify domain");
   });
   it("does not tell a reviewed claim to verify again", () => {
-    expect(developerPromptFor([app({ status: "review" })]).href).toBe("/your-apps");
+    const prompt = developerPromptFor([app({ status: "review" })]);
+    expect(prompt.title).toBe("Sell your apps on Rocket");
+    expect(prompt.href).toBe("/your-apps");
   });
   it("offers optional connections only after domain verification", () => {
     const prompt = developerPromptFor([app({ owned: true, owner_verification_level: "domain_verified" })]);
+    expect(prompt.title).toBe("Sell your apps on Rocket");
     expect(prompt.href).toBe("/my-apps/app-1");
-    expect(prompt.description).toContain("choose what appears publicly");
+    expect(prompt.description).toContain("choose which supported verified metrics appear publicly");
   });
   it("uses a neutral fallback if account data cannot load", () => {
     expect(developerPromptFor(null).href).toBe("/your-apps");
