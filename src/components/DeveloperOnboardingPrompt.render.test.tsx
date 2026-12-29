@@ -21,8 +21,8 @@ describe("signed-in developer prompt", () => {
       return <><button onClick={() => setUserId("member-2")}>Switch account</button><DeveloperOnboardingPrompt userId={userId} /></>;
     }
     render(<MemoryRouter><Harness /></MemoryRouter>);
-    expect(await screen.findByText("Sell your apps on Rocket")).toBeTruthy();
-    expect(screen.getByText(/First account app/)).toBeTruthy();
+    const heading = await screen.findByRole("heading", { name: "Grow First account app on Rocket" });
+    expect(heading.querySelector("strong")?.textContent).toBe("First account app");
     fireEvent.click(screen.getByRole("button", { name: "Switch account" }));
     expect(screen.queryByText(/First account app/)).toBeNull();
     resolveSecond([]);

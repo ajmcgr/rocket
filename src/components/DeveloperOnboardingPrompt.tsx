@@ -6,6 +6,7 @@ import { track } from "@/lib/analytics";
 
 type Prompt = {
   title: string;
+  highlightedApp?: { before: string; name: string; after: string };
   description: string;
   action: string;
   href: string;
@@ -27,25 +28,33 @@ export function developerPromptFor(apps: MyApp[] | null): Prompt {
     stage: "no_apps",
   };
   const incomplete = apps.find((app) => !["review", "rejected"].includes(app.status) && (!app.owned || app.owner_verification_level !== "domain_verified"));
-  if (incomplete) return {
-    title: "Sell your apps on Rocket",
-    description: incomplete.owned
-      ? `Verify control of ${incomplete.app?.name || "your app"}'s website before publishing a sale listing.`
-      : `Continue the claim for ${incomplete.app?.name || "your app"} and verify website control before listing it for sale.`,
-    action: incomplete.owned ? "Verify domain" : "Continue claim",
-    href: `/apps/add?app=${encodeURIComponent(incomplete.app_id)}`,
-    stage: incomplete.owned ? "domain_unverified" : "claim_incomplete",
-  };
+  if (incomplete) {
+    const name = incomplete.app?.name?.trim();
+    return {
+      title: `Finish setting up ${name || "your app"}`,
+      highlightedApp: name ? { before: "Finish setting up ", name, after: "" } : undefined,
+      description: incomplete.owned
+        ? "Your claim is recorded. Verify control of the app website to access owner features."
+        : "Continue your claim and verify control of the app website to manage its profile.",
+      action: incomplete.owned ? "Verify domain" : "Continue claim",
+      href: `/apps/add?app=${encodeURIComponent(incomplete.app_id)}`,
+      stage: incomplete.owned ? "domain_unverified" : "claim_incomplete",
+    };
+  }
   const verified = apps.find((app) => app.owned && app.owner_verification_level === "domain_verified");
-  if (verified) return {
-    title: "Sell your apps on Rocket",
-    description: `Your domain is verified. Open ${verified.app?.name || "your app"}'s dashboard to create or manage a sale listing. You can optionally connect analytics or revenue, and choose which supported verified metrics appear publicly.`,
-    action: "Open app dashboard", href: `/my-apps/${encodeURIComponent(verified.app_id)}`,
-    stage: "domain_verified",
-  };
+  if (verified) {
+    const name = verified.app?.name?.trim();
+    return {
+      title: `Grow ${name || "your app"} on Rocket`,
+      highlightedApp: name ? { before: "Grow ", name, after: " on Rocket" } : undefined,
+      description: "Your domain is verified. You can update your profile and optionally connect analytics or revenue to show supported verified metrics. You choose what appears publicly.",
+      action: "Open app dashboard", href: `/my-apps/${encodeURIComponent(verified.app_id)}`,
+      stage: "domain_verified",
+    };
+  }
   return {
-    title: "Sell your apps on Rocket",
-    description: "Open My Apps to review your ownership status and the steps needed before publishing a sale listing.",
+    title: "Check your app status",
+    description: "Open My Apps to review your ownership status and available next steps.",
     action: "Open My Apps", href: "/your-apps", stage: "status",
   };
 }
@@ -67,7 +76,9 @@ export default function DeveloperOnboardingPrompt({ userId }: { userId: string }
       <p className="text-xs font-semibold uppercase tracking-wide text-[#167ac6]">For developers</p>
       <div className="mt-2 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
         <div className="max-w-2xl">
-          <h1 id="developer-next-step" className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">{prompt.title}</h1>
+          <h1 id="developer-next-step" className={`text-2xl tracking-tight text-neutral-950 sm:text-3xl ${prompt.highlightedApp ? "font-medium" : "font-bold"}`}>
+            {prompt.highlightedApp ? <>{prompt.highlightedApp.before}<strong className="font-extrabold">{prompt.highlightedApp.name}</strong>{prompt.highlightedApp.after}</> : prompt.title}
+          </h1>
           <p className="mt-2 text-sm leading-6 text-neutral-600 sm:text-base">{prompt.description}</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-3">
