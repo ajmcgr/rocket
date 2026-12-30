@@ -43,10 +43,7 @@ export default function Home({ data, stats }: { data: Promise<HomeData>; stats: 
               Discover, buy and sell apps.
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-neutral-600 sm:mt-5 sm:text-lg">
-              The open app platform for builders. Showcase your apps, grow your developer reputation and monetize what you build.
-            </p>
-            <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-neutral-600 sm:mt-3 sm:text-sm sm:leading-6">
-              Add your app for free, or claim a listing that is already here. Verify your website to manage its profile.
+              Showcase your app for free, get discovered by the Rocket community, and buy or sell what you build.
             </p>
             <form
               onSubmit={search}
