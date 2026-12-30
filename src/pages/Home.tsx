@@ -38,7 +38,7 @@ export default function Home({ data, stats }: { data: Promise<HomeData>; stats: 
       <SiteHeader />
       <main className="mx-auto max-w-[90rem] px-4 pb-20 sm:px-8">
         {!user && (
-          <section className="flex min-w-0 flex-col items-center justify-center py-5 text-center sm:py-6 lg:py-10">
+          <section className="flex min-w-0 flex-col items-center justify-center pt-8 pb-5 text-center sm:py-6 lg:py-10">
             <h1 className="mx-auto max-w-2xl text-[clamp(2rem,8.4vw,2.25rem)] font-bold leading-[1.08] tracking-[-.04em] text-neutral-950 sm:text-[clamp(2.7rem,4.7vw,5.1rem)] sm:leading-[.98] sm:tracking-[-.06em]">
               Discover, buy and sell apps.
             </h1>
