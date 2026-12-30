@@ -258,7 +258,7 @@ export default function SiteHeader({
               />
             </Link>
           ) : (
-            <Logo size="md" className="min-w-0 max-w-[150px]" />
+            <Logo size="md" className="min-w-0 max-w-[150px] origin-left scale-90" />
           )}
           <button
             type="button"

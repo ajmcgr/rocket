@@ -1138,20 +1138,20 @@ export default function LaunchPreview() {
           <h2 id="submit-supported-sources" className={sectionHeadingClass}>
             URLs Rocket can use to submit apps
           </h2>
-          <ul className="submission-source-logos mt-4 flex flex-wrap items-center gap-3" aria-label="Submission sources">
-            <li className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-white px-3 text-sm text-[#171717]">
-              <img src="/submission-sources/app-store.webp" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
+          <ul className="submission-source-logos mt-2 flex flex-wrap items-center gap-2" aria-label="Submission sources">
+            <li className="inline-flex h-8 items-center rounded-md border border-border bg-white px-2">
+              <img src="/submission-sources/google-play.webp" alt="Google Play" width={90} height={18} loading="lazy" className="h-[18px] w-[90px] object-contain" />
+            </li>
+            <li className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-white px-2 text-xs text-[#171717]">
+              <img src="/submission-sources/app-store.webp" alt="" width={20} height={20} loading="lazy" className="h-5 w-5 object-contain" />
               App Store
             </li>
-            <li className="inline-flex h-11 items-center rounded-lg border border-border bg-white px-3">
-              <img src="/submission-sources/google-play.webp" alt="Google Play" width={112} height={22} className="h-[22px] w-28 object-contain" />
-            </li>
-            <li className="inline-flex h-11 items-center rounded-lg border border-border bg-white px-2">
-              <img src="/submission-sources/github.png" alt="GitHub" width={87} height={32} className="h-8 w-[87px] object-contain" />
+            <li className="inline-flex h-8 items-center rounded-md border border-border bg-white px-2">
+              <img src="/submission-sources/github.png" alt="GitHub" width={60} height={22} loading="lazy" className="h-[22px] w-[60px] object-contain" />
             </li>
             <li className="inline-flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span className="inline-flex h-11 items-center rounded-lg border border-border bg-white px-2">
-                <img src="/submission-sources/product-hunt.png" alt="Product Hunt" width={100} height={36} className="h-9 w-[100px] object-contain" />
+              <span className="inline-flex h-8 items-center rounded-md border border-border bg-white px-2">
+                <img src="/submission-sources/product-hunt.png" alt="Product Hunt" width={72} height={26} loading="lazy" className="h-[26px] w-[72px] object-contain" />
               </span>
               <span>Not supported yet</span>
             </li>
