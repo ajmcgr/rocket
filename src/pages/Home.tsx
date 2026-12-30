@@ -36,22 +36,22 @@ export default function Home({ data, stats }: { data: Promise<HomeData>; stats: 
         ],
       }) }} />
       <SiteHeader />
-      <main className="mx-auto max-w-[90rem] px-5 pb-20 sm:px-8">
+      <main className="mx-auto max-w-[90rem] px-4 pb-20 sm:px-8">
         {!user && (
-          <section className="flex min-w-0 flex-col items-center justify-center py-6 text-center lg:py-10">
-            <h1 className="mx-auto max-w-2xl text-[clamp(2.7rem,4.7vw,5.1rem)] font-bold leading-[.98] tracking-[-.06em] text-neutral-950">
+          <section className="flex min-w-0 flex-col items-center justify-center py-5 text-center sm:py-6 lg:py-10">
+            <h1 className="mx-auto max-w-2xl text-[clamp(2rem,8.4vw,2.25rem)] font-bold leading-[1.08] tracking-[-.04em] text-neutral-950 sm:text-[clamp(2.7rem,4.7vw,5.1rem)] sm:leading-[.98] sm:tracking-[-.06em]">
               Discover, buy and sell apps.
             </h1>
-            <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-neutral-600 sm:text-lg">
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-neutral-600 sm:mt-5 sm:text-lg">
               The open app platform for builders. Showcase your apps, grow your developer reputation and monetize what you build.
             </p>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-neutral-600">
+            <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-neutral-600 sm:mt-3 sm:text-sm sm:leading-6">
               Add your app for free, or claim a listing that is already here. Verify your website to manage its profile.
             </p>
             <form
               onSubmit={search}
               role="search"
-              className="mx-auto mt-7 flex w-full max-w-xl gap-2 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-[0_14px_40px_-30px_rgba(15,23,42,.4)] focus-within:border-[#167ac6] focus-within:ring-2 focus-within:ring-[#167ac6]/20"
+              className="mx-auto mt-5 flex w-full max-w-xl gap-2 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-[0_14px_40px_-30px_rgba(15,23,42,.4)] focus-within:border-[#167ac6] focus-within:ring-2 focus-within:ring-[#167ac6]/20 sm:mt-7"
             >
               <span className="my-auto ml-3 text-lg" aria-hidden="true">
                 🔎
@@ -67,7 +67,7 @@ export default function Home({ data, stats }: { data: Promise<HomeData>; stats: 
                 Search
               </button>
             </form>
-            <div className="mt-5 flex flex-wrap justify-center gap-3 text-sm font-semibold">
+            <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm font-semibold sm:mt-5 sm:gap-3">
               <Link
                 to="/submit"
                 onClick={() => track("homepage_submit_cta_clicked", { destination: "/submit" })}
@@ -83,7 +83,7 @@ export default function Home({ data, stats }: { data: Promise<HomeData>; stats: 
                 Sell my app
               </Link>
             </div>
-            <Link to="/discover?view=all" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-[#167ac6] hover:underline">
+            <Link to="/discover?view=all" className="mt-2 inline-flex min-h-11 items-center text-[13px] font-semibold text-[#167ac6] hover:underline sm:mt-4 sm:text-sm">
               Already listed? Find and claim your app →
             </Link>
           </section>
