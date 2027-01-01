@@ -16,6 +16,7 @@ import { submissionCategory, submissionMedia, suggestedSubmissionCategory } from
 import { validateAgentIntegrations } from "../_shared/agentIntegrations.ts";
 import { submissionImageSource, submissionStorageOrigins } from "../_shared/submissionImages.ts";
 import { appleStoreApp, googlePlayApp, storeListing, storeImageUrl, storeSubmissionMedia, type StoreApp, type StoreListing } from "../_shared/storeListings.ts";
+import { isDomainVerifiedOwner } from "../_shared/claimVerification.ts";
 
 const origin = Deno.env.get("SUPABASE_URL")!;
 const storageOrigins = submissionStorageOrigins(origin);
@@ -835,7 +836,7 @@ async function claim(userId: string, appId: string, method: string, evidence = "
       .maybeSingle(),
     admin
       .from("app_owners")
-      .select("user_id,revoked_at")
+      .select("user_id,revoked_at,verification_level")
       .eq("app_id", appId)
       .maybeSingle(),
   ]);
@@ -852,8 +853,10 @@ async function claim(userId: string, appId: string, method: string, evidence = "
   if (!hostname) throw new Error("This submission has no verifiable website");
   const sharedStoreHost =
     hostname === "apps.apple.com" || hostname === "play.google.com";
-  if (owner.data && !owner.data.revoked_at && owner.data.user_id === userId)
-    return { status: "verified", reason: "You already own this app." };
+  // A manual ownership claim is not domain verification. Let the same owner
+  // start a DNS or website-file challenge without changing their ownership.
+  if (isDomainVerifiedOwner(owner.data, userId))
+    return { status: "verified", reason: "This domain is already verified." };
   const conflict =
     owner.data && !owner.data.revoked_at && owner.data.user_id !== userId;
   if (method === "manual_review") {
