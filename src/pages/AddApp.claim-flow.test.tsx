@@ -104,6 +104,8 @@ describe("existing app ownership flow", () => {
       await waitFor(() => expect((claimButton as HTMLButtonElement).disabled).toBe(false));
       fireEvent.click(claimButton);
       await screen.findByText("Add this TXT record to your domain");
+      expect(screen.getByText("_rocket-verify.example.com")).toBeTruthy();
+      expect(screen.queryByText("Enter only _rocket-verify in GoDaddy or any DNS provider that adds your domain automatically.")).toBeNull();
       expect(track).toHaveBeenCalledWith("claim_started", {
         app_id: appId,
         method: "dns_txt",

@@ -196,11 +196,9 @@ export default function AddApp() {
       {challenge?.challenge_id && <div className="mt-5 rounded-xl bg-neutral-50 p-5 text-sm">
         <p className="font-semibold">{challenge.method === "dns_txt" ? "Add this TXT record to your domain" : "Place this text at the exact URL"}</p>
         {challenge.method === "dns_txt" ? <>
-          <p className="mt-3 text-neutral-600">Type: TXT · Name / Host:</p>
-          <code className="block break-all">_rocket-verify</code>
-          <p className="mt-2 text-neutral-600">Enter only _rocket-verify in GoDaddy or any DNS provider that adds your domain automatically.</p>
-          <p className="mt-3 text-neutral-600">Full DNS name (for providers that require it):</p>
+          <p className="mt-3 text-neutral-600">Type: TXT · Full DNS name:</p>
           <code className="block break-all">{challenge.host}</code>
+          <p className="mt-2 text-neutral-600">Use the exact full name above. If your DNS provider adds your domain automatically, enter only the part before that domain and confirm the saved record has the full name shown here.</p>
         </> : <>
           <p className="mt-3 text-neutral-600">URL:</p><code className="block break-all">{challenge.host}</code>
         </>}
