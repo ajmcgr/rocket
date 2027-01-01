@@ -40,7 +40,7 @@ describe("AddApp", () => {
     }
   });
 
-  it("shows the DNS host without the domain and keeps the full DNS name as guidance", async () => {
+  it("shows the exact DNS name used for verification", async () => {
     mocks.from.mockReturnValue({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({
         data: { id: "app-1", name: "Media", website_url: "https://trymedia.ai/", claim_state: "unclaimed" },
@@ -59,10 +59,9 @@ describe("AddApp", () => {
       const button = Array.from(container.querySelectorAll("button")).find((item) => item.textContent === "Verify domain (DNS)")!;
       await act(async () => { button.click(); });
       const codes = Array.from(container.querySelectorAll("code")).map((item) => item.textContent);
-      expect(codes).toEqual(["_rocket-verify", "_rocket-verify.trymedia.ai", "rocket-verification=test"]);
-      expect(container.textContent).toContain("Name / Host:");
+      expect(codes).toEqual(["_rocket-verify.trymedia.ai", "rocket-verification=test"]);
+      expect(container.textContent).toContain("Full DNS name:");
       expect(container.textContent).toContain("adds your domain automatically");
-      expect(container.textContent).toContain("Full DNS name (for providers that require it)");
     } finally {
       await act(async () => { root.unmount(); });
       container.remove();
