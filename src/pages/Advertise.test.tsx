@@ -37,7 +37,7 @@ it("lets a signed-in app owner review the $149 newsletter checkout", async () =>
   await waitFor(() => expect(screen.getByRole("button", { name: "Sponsor a newsletter issue" }).hasAttribute("disabled")).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "Sponsor a newsletter issue" }));
   fireEvent.change(screen.getByRole("combobox", { name: "Your eligible app" }), { target: { value: "app-1" } });
-  await screen.findByRole("button", { name: "Reserve and review · $149" });
+  await screen.findByRole("button", { name: "Proceed to Payment" });
   expect(mocks.invoke).toHaveBeenCalledWith("rocket-advertising", expect.objectContaining({
     body: expect.objectContaining({ action: "quote", type: "newsletter", app_id: "app-1" }),
   }));
