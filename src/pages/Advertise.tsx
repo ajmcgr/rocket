@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
-import { Link } from "@/lib/router-compat";
+import { Link, useSearchParams } from "@/lib/router-compat";
 import SiteHeader from "@/components/SiteHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { track } from "@/lib/analytics";
 
-type AdType = "featured_app" | "category_sponsor";
+type AdType = "featured_app" | "category_sponsor" | "newsletter" | "combined";
 type OwnedApp = { id: string; name: string; categories: string[] };
 type Sponsorship = {
   id: string; sponsorship_type: AdType; target_app_id: string; target_category: string | null; homepage_slot_id: string | null; destination_url: string | null;
   amount_cents: number; paid_amount_cents: number | null; status: string; stripe_payment_status: string; stripe_livemode: boolean;
   scheduled_start_at: string; scheduled_end_at: string;
   actual_start_at: string | null; actual_end_at: string | null;
+  newsletter_fulfilled_at?: string | null;
   views?: number | null; clicks?: number | null;
 };
 type Quote = { available: boolean; reason?: string; start?: string; end?: string; amount_cents?: number };
@@ -27,6 +28,16 @@ const offers = {
     title: "Category Sponsor", price: "$299", duration: "30 days", button: "Sponsor a category",
     description: "Sponsor a Rocket category for 30 days and reach people actively exploring apps in your space.",
     details: "Shared rotation with other sponsors in your chosen category, with an equal chance of selection. Does not affect category rankings. Traffic and sales are not guaranteed.",
+  },
+  newsletter: {
+    title: "Newsletter Sponsorship", price: "$149", duration: "one weekly issue", button: "Sponsor a newsletter issue",
+    description: "Feature your app in one Rocket newsletter issue with a link to your Rocket profile or website.",
+    details: "The issue date and creative are confirmed by email after purchase. We limit outstanding newsletter placements. Sponsored content is clearly labelled. Opens, clicks, traffic and sales are not guaranteed.",
+  },
+  combined: {
+    title: "Combined Package", price: "$199", duration: "30 days + one issue", button: "Book the combined package",
+    description: "Get 30 days of shared Featured App rotation on Rocket plus one Rocket newsletter sponsorship.",
+    details: "Website placement starts after verified payment and rotates with other advertisers. The newsletter issue date and creative are confirmed by email. Both placements are labelled as sponsored and do not affect organic rankings. Traffic and sales are not guaranteed.",
   },
 } as const;
 const formatDate = (date: string) => new Date(date).toLocaleString(undefined, {
@@ -45,10 +56,12 @@ function validWebsiteUrl(value: string) {
   } catch { return false; }
 }
 export default function Advertise() {
+  const [searchParams] = useSearchParams();
+  const checkoutResult = searchParams.get("checkout");
   const { user } = useAuth();
   const [apps, setApps] = useState<OwnedApp[]>([]);
   const [history, setHistory] = useState<Sponsorship[]>([]);
-  const [ready, setReady] = useState<Record<AdType, boolean>>({ featured_app: false, category_sponsor: false });
+  const [ready, setReady] = useState<Record<AdType, boolean>>({ featured_app: false, category_sponsor: false, newsletter: false, combined: false });
   const [type, setType] = useState<AdType | null>(null);
   const [appId, setAppId] = useState("");
   const [category, setCategory] = useState("");
@@ -101,7 +114,8 @@ export default function Advertise() {
   const selectOffer = (next: AdType) => {
     setType(next); setAppId(""); setCategory(""); setDestinationMode("app"); setWebsiteUrl("");
     setError(""); setReservedCheckout(null);
-    track(next === "featured_app" ? "featured_app_selected" : "category_sponsor_selected");
+    track(({ featured_app: "featured_app_selected", category_sponsor: "category_sponsor_selected",
+      newsletter: "newsletter_sponsor_selected", combined: "combined_package_selected" } as const)[next]);
   };
   const checkout = async () => {
     if (!type || !appId || !quote?.available || pending
@@ -131,6 +145,8 @@ export default function Advertise() {
     <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Advertise on Rocket</h1>
       <p className="mt-3 max-w-2xl text-lg text-neutral-600">Put your app in front of developers and people discovering what to use next.</p>
+      {checkoutResult === "complete" && <p role="status" className="mt-6 rounded-xl border border-sky-200 bg-sky-50 p-4 text-neutral-800">Checkout is complete. Your booking will appear in My Advertising after Stripe confirms payment. If you bought a newsletter placement, we’ll confirm its issue date and creative by email.</p>}
+      {checkoutResult === "cancelled" && <p role="status" className="mt-6 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-700">Checkout was cancelled. No new placement was booked.</p>}
       <div className="mt-9 grid gap-5 md:grid-cols-2">
         {(Object.keys(offers) as AdType[]).map((key) => <article key={key} className="rounded-3xl border border-neutral-200 bg-white p-7 shadow-sm sm:p-9">
           <p className="text-sm font-semibold uppercase tracking-wide text-sky-700">{offers[key].duration} · one-time</p>
@@ -141,7 +157,7 @@ export default function Advertise() {
           {user ? <button className="mt-7 min-h-11 rounded-xl bg-[#167ac6] px-5 font-semibold text-white hover:bg-[#1268aa] disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => selectOffer(key)} disabled={!ready[key]}>
               {ready[key] ? offers[key].button : "Booking unavailable"}</button>
-            : <Link to="/login" className="mt-7 inline-flex min-h-11 items-center rounded-xl bg-[#167ac6] px-5 font-semibold text-white hover:bg-[#1268aa]">Sign in to {key === "featured_app" ? "feature an app" : "sponsor a category"}</Link>}
+            : <Link to="/login?next=%2Fadvertise" className="mt-7 inline-flex min-h-11 items-center rounded-xl bg-[#167ac6] px-5 font-semibold text-white hover:bg-[#1268aa]">Sign in to book</Link>}
         </article>)}
       </div>
       {user && type && <section className="mt-8 rounded-3xl border border-neutral-200 bg-white p-7 sm:p-9" aria-labelledby="booking-title">
@@ -176,24 +192,28 @@ export default function Advertise() {
         </fieldset>}
         {quote && !quote.available && <p className="mt-5 text-amber-800">{quote.reason || "This slot is temporarily unavailable."}</p>}
         {quote?.available && quote.start && quote.end && <div className="mt-6 rounded-xl bg-sky-50 p-5 text-sm text-neutral-800">
-          <p><strong>Placement:</strong> {type === "featured_app" ? "Shared rotation on the homepage and eligible public pages" : `Shared sponsor rotation in ${category}`}</p>
+          <p><strong>Placement:</strong> {type === "featured_app" ? "Shared rotation on the homepage and eligible public pages"
+            : type === "combined" ? "30-day shared Featured App rotation plus one newsletter issue"
+            : type === "newsletter" ? "One Rocket newsletter issue" : `Shared sponsor rotation in ${category}`}</p>
           <p className="mt-1"><strong>App:</strong> {selectedApp?.name}</p>
           <p className="mt-1"><strong>Ad destination:</strong> {destinationMode === "website" ? websiteUrl || "Enter a website URL" : "Rocket app page"}</p>
-          <p className="mt-1"><strong>Starts:</strong> {formatDate(quote.start)}</p>
-          <p className="mt-1"><strong>Ends:</strong> {formatDate(quote.end)}</p>
+          {type !== "newsletter" && <><p className="mt-1"><strong>Website placement starts:</strong> {formatDate(quote.start)}</p>
+          <p className="mt-1"><strong>Website placement ends:</strong> {formatDate(quote.end)}</p></>}
+          {(type === "newsletter" || type === "combined") && <p className="mt-1"><strong>Newsletter:</strong> One issue; date and creative confirmed by email after purchase.</p>}
           <p className="mt-1"><strong>Due:</strong> {offers[type].price} USD, one-time</p>
-          <p className="mt-3 text-neutral-600">Availability and dates are confirmed again at checkout. The placement starts only after verified payment.</p>
+          <p className="mt-3 text-neutral-600">Availability is confirmed again at checkout. Website placement starts only after verified payment.</p>
           {!reservedCheckout && <button onClick={checkout} disabled={pending || !ready[type] || (destinationMode === "website" && !validWebsiteUrl(websiteUrl))} className="mt-4 min-h-11 rounded-xl bg-[#167ac6] px-5 font-semibold text-white disabled:opacity-50">{pending ? "Reserving…" : `Reserve and review · ${offers[type].price}`}</button>}
         </div>}
         {reservedCheckout && <div className="mt-5 rounded-xl border border-sky-200 bg-white p-5 text-sm">
           <p className="font-semibold">Final booking review</p>
-          <p className="mt-2">{selectedApp?.name} · {type === "featured_app" ? "Shared homepage Featured App rotation and eligible public pages" : `Shared sponsor rotation in ${category}`}</p>
+          <p className="mt-2">{selectedApp?.name} · {offers[type].title}</p>
           <p className="mt-1">Ad destination: {reservedCheckout.destination}</p>
-          <p className="mt-1">{formatDate(reservedCheckout.start)} – {formatDate(reservedCheckout.end)}</p>
+          {type !== "newsletter" && <p className="mt-1">Website placement: {formatDate(reservedCheckout.start)} – {formatDate(reservedCheckout.end)}</p>}
+          {(type === "newsletter" || type === "combined") && <p className="mt-1">Newsletter issue date and creative confirmed by email after purchase.</p>}
           <p className="mt-1">{offers[type].price} USD, one-time. Stripe checkout expires {formatDate(reservedCheckout.checkout_expires_at)}.</p>
           <button onClick={() => { track("sponsorship_checkout_started", { sponsorship_type: type,
             sponsorship_id: reservedCheckout.sponsorship_id, slot_id: reservedCheckout.homepage_slot_id,
-            placement_type: type === "featured_app" ? "homepage" : "category",
+            placement_type: type === "category_sponsor" ? "category" : type === "newsletter" ? "newsletter" : "homepage",
             occurred_at: new Date().toISOString() }); window.location.assign(reservedCheckout.url); }}
             className="mt-4 min-h-11 rounded-xl bg-[#167ac6] px-5 font-semibold text-white">Open Stripe Checkout</button>
         </div>}
@@ -206,9 +226,10 @@ export default function Advertise() {
           return <div key={item.id} className="rounded-2xl border border-neutral-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{offers[item.sponsorship_type].title} · {app?.name || "App"}{item.target_category ? ` · ${item.target_category}` : ""}</h3><span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold capitalize">{item.status}</span></div>
             <p className="mt-2 text-sm text-neutral-600">${((item.paid_amount_cents ?? item.amount_cents) / 100).toFixed(2)} USD · {item.stripe_payment_status}</p>
-            <p className="mt-1 text-sm text-neutral-600">{formatDate(item.actual_start_at || item.scheduled_start_at)} – {formatDate(item.actual_end_at || item.scheduled_end_at)}</p>
+            {item.sponsorship_type !== "newsletter" && <p className="mt-1 text-sm text-neutral-600">Website placement: {formatDate(item.actual_start_at || item.scheduled_start_at)} – {formatDate(item.actual_end_at || item.scheduled_end_at)}</p>}
+            {(item.sponsorship_type === "newsletter" || item.sponsorship_type === "combined") && <p className="mt-1 text-sm text-neutral-600">Newsletter: {item.newsletter_fulfilled_at ? `Published ${formatDate(item.newsletter_fulfilled_at)}` : "Awaiting issue scheduling and publication"}</p>}
             <p className="mt-1 break-all text-sm text-neutral-600">Ad destination: {item.destination_url || "Rocket app page"}</p>
-            {item.stripe_payment_status === "paid" && <div className="mt-4 flex flex-wrap gap-6 border-t border-neutral-100 pt-4" aria-label="Sponsored placement performance">
+            {item.stripe_payment_status === "paid" && item.sponsorship_type !== "newsletter" && <div className="mt-4 flex flex-wrap gap-6 border-t border-neutral-100 pt-4" aria-label="Sponsored placement performance">
               {item.views === null || item.clicks === null
                 ? <p className="text-sm text-neutral-500">Performance is temporarily unavailable.</p>
                 : <><p className="text-sm text-neutral-600"><span className="block text-xl font-bold text-neutral-950">{(item.views ?? 0).toLocaleString()}</span>Placement views</p>

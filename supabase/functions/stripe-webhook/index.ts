@@ -112,6 +112,7 @@ type Template =
   | "trial_started"
   | "payment_succeeded"
   | "sponsorship_booked"
+  | "newsletter_sponsorship_admin"
   | "credits_purchased"
   | "auth_signup"
   | "auth_magiclink"
@@ -169,16 +170,34 @@ function buildEmail(template: Template, data: any): { subject: string; html: str
       const safe = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
       })[character]!);
-      const product = data?.type === "category_sponsor" ? "Category Sponsor" : "Featured App";
+      const product = data?.type === "category_sponsor" ? "Category Sponsor"
+        : data?.type === "newsletter" ? "Newsletter Sponsorship"
+        : data?.type === "combined" ? "Combined Package" : "Featured App";
+      const newsletterNote = data?.type === "newsletter" || data?.type === "combined"
+        ? "<p>We will confirm your newsletter issue date and creative by email. The newsletter placement is awaiting publication.</p>" : "";
       return {
         subject: `Your ${product} sponsorship is booked`,
         html: renderEmail({
           preheader: `${product} sponsorship details`,
           title: `Your ${product} sponsorship is booked.`,
-          bodyHtml: `<p><strong>App:</strong> ${safe(data?.appName)}</p>${data?.category ? `<p><strong>Category:</strong> ${safe(data.category)}</p>` : ""}<p><strong>Placement:</strong> ${safe(data?.start)} to ${safe(data?.end)}</p><p><strong>Paid:</strong> $${((data?.amount ?? 0) / 100).toFixed(2)} USD, one-time.</p>`,
+          bodyHtml: `<p><strong>App:</strong> ${safe(data?.appName)}</p>${data?.category ? `<p><strong>Category:</strong> ${safe(data.category)}</p>` : ""}${data?.type !== "newsletter" ? `<p><strong>Website placement:</strong> ${safe(data?.start)} to ${safe(data?.end)}</p>` : ""}${newsletterNote}<p><strong>Paid:</strong> $${((data?.amount ?? 0) / 100).toFixed(2)} USD, one-time.</p>`,
           ctaLabel: "View My Advertising",
           ctaUrl: "https://tryrocket.ai/advertise",
           footer: "Paid placements are separate from Rocket's organic rankings and editorial picks.",
+        }),
+      };
+    }
+    case "newsletter_sponsorship_admin": {
+      const safe = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      })[character]!);
+      return {
+        subject: `Rocket newsletter sponsorship paid · ${safe(data?.type)}`,
+        html: renderEmail({
+          title: "Newsletter sponsorship needs an issue.",
+          bodyHtml: `<p><strong>Package:</strong> ${safe(data?.type)}</p><p><strong>App:</strong> ${safe(data?.appName)}</p><p><strong>Buyer:</strong> ${safe(data?.buyer)}</p><p><strong>Booking ID:</strong> ${safe(data?.id)}</p><p>Confirm the issue and creative with the buyer, add the sponsored section in Beehiiv, then mark it published in Rocket admin.</p>`,
+          ctaLabel: "Review sponsorships",
+          ctaUrl: "https://tryrocket.ai/admin",
         }),
       };
     }
@@ -331,6 +350,8 @@ async function applyDeveloperSubscription(admin: any, stripe: Stripe, event: Str
 const advertisingProducts = {
   featured_app: { name: "Rocket Featured App", amount: 4900 },
   category_sponsor: { name: "Rocket Category Sponsor", amount: 29900 },
+  newsletter: { name: "Rocket Newsletter Sponsorship", amount: 14900 },
+  combined: { name: "Rocket Combined Package", amount: 19900 },
 } as const;
 
 // Advertising is Rocket-owned Checkout. Handle it before the generic credits
@@ -365,13 +386,22 @@ async function applySponsorshipCheckout(admin: any, stripe: Stripe, event: Strip
     || (session.customer_details?.email && booking.purchaser_email
       && session.customer_details.email.toLowerCase() !== booking.purchaser_email.toLowerCase()))
     throw new Error("Sponsorship Checkout does not match booking");
-  const { data: config, error: configError } = await admin.from("rocket_sponsorship_prices")
-    .select("live_product_id,test_product_id,live_price_id,test_price_id")
-    .eq("product_code", type).single();
-  if (configError || !config) throw configError || new Error("Sponsorship catalog unavailable");
-  const productId = event.livemode ? config.live_product_id : config.test_product_id;
-  const priceId = event.livemode ? config.live_price_id : config.test_price_id;
-  if (!productId || !priceId) throw new Error("Sponsorship catalog incomplete");
+  let priceId: string | null = null;
+  let productId: string | null = null;
+  if (type === "featured_app" || type === "category_sponsor") {
+    const { data: config, error: configError } = await admin.from("rocket_sponsorship_prices")
+      .select("live_product_id,test_product_id,live_price_id,test_price_id")
+      .eq("product_code", type).single();
+    if (configError || !config) throw configError || new Error("Sponsorship catalog unavailable");
+    productId = event.livemode ? config.live_product_id : config.test_product_id;
+    priceId = event.livemode ? config.live_price_id : config.test_price_id;
+  } else {
+    const dynamicItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 2 });
+    const linePrice = dynamicItems.data[0]?.price;
+    priceId = linePrice?.id || null;
+    productId = typeof linePrice?.product === "string" ? linePrice.product : linePrice?.product?.id || null;
+  }
+  if (!priceId || !productId) throw new Error("Sponsorship line item unavailable");
   const [lineItems, product, price] = await Promise.all([
     stripe.checkout.sessions.listLineItems(session.id, { limit: 2 }),
     stripe.products.retrieve(productId), stripe.prices.retrieve(priceId),
@@ -443,6 +473,17 @@ async function applySponsorshipCheckout(admin: any, stripe: Stripe, event: Strip
         start: placed?.actual_start_at ? new Date(placed.actual_start_at).toUTCString() : "See My Advertising",
         end: placed?.actual_end_at ? new Date(placed.actual_end_at).toUTCString() : "See My Advertising",
       });
+  }
+  if (applied && !fullyRefunded && !disputed && RESEND_API_KEY
+    && (type === "newsletter" || type === "combined")) {
+    const { data: target } = await admin.from("public_apps").select("name")
+      .eq("id", booking.target_app_id).maybeSingle();
+    const notification = await sendBranded(RESEND_API_KEY, FROM_EMAIL,
+      "alex@tryrocket.ai", "newsletter_sponsorship_admin", {
+        type, appName: target?.name || "App", buyer: booking.purchaser_email,
+        id,
+      });
+    if (!notification.ok) console.error("Newsletter sponsorship admin notification failed", notification.error);
   }
   return Boolean(applied);
 }

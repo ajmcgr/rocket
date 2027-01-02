@@ -9,7 +9,7 @@ const productId = "prod_canonical";
 const priceId = "price_canonical";
 
 function harness({ authenticated = true, canonical = true, owned = true, liveEnabled = true,
-  type = "featured_app" as "featured_app" | "category_sponsor" } = {}) {
+  type = "featured_app" as "featured_app" | "category_sponsor" | "newsletter" | "combined" } = {}) {
   let handler!: (request: Request) => Promise<Response>;
   const create = vi.fn().mockResolvedValue({
     id: "cs_live_approved", url: "https://checkout.stripe.com/c/approved", status: "open",
@@ -115,6 +115,24 @@ describe("Rocket-owned advertising Checkout", () => {
     expect(create.mock.calls[0][0].allow_promotion_codes).toBe(true);
     expect(rpc).toHaveBeenCalledWith("reserve_rocket_sponsorship", expect.objectContaining({
       p_type: "category_sponsor", p_category: "Productivity", p_livemode: true,
+    }));
+  });
+
+  it.each([
+    ["newsletter", 14900, "Rocket Newsletter Sponsorship"],
+    ["combined", 19900, "Rocket Combined Package"],
+  ] as const)("creates a direct %s Checkout at the server price", async (type, amount, name) => {
+    const { request, create, rpc } = harness({ type });
+    const response = await request({ action: "checkout", type, app_id: appId,
+      amount_cents: 1, price_id: "price_attacker", duration_days: 1 });
+    expect(response.status).toBe(200);
+    expect(create).toHaveBeenCalledOnce();
+    expect(create.mock.calls[0][0].line_items).toEqual([{ price_data: {
+      currency: "usd", unit_amount: amount,
+      product_data: { name, metadata: { rocket_product_type: type } },
+    }, quantity: 1 }]);
+    expect(rpc).toHaveBeenCalledWith("reserve_rocket_sponsorship", expect.objectContaining({
+      p_type: type, p_app_id: appId, p_livemode: true,
     }));
   });
 
