@@ -6,7 +6,7 @@ export type FeaturedPlacement = {
   homepage_slot_id: string;
   destination_url: string | null;
   app: {
-    id: string;
+    id: string | null;
     name: string;
     slug: string | null;
     tagline: string | null;

@@ -96,7 +96,9 @@ function FeaturedCard({
       </article>
     );
 
-  const href = `/apps/${placement.app.slug || placement.app.id}?sponsor=${placement.sponsorship_id}`;
+  const href = placement.app.id
+    ? `/apps/${placement.app.slug || placement.app.id}?sponsor=${placement.sponsorship_id}`
+    : null;
   const website = placement.destination_url?.startsWith("https://")
     ? outboundWebsiteUrl(placement.destination_url, { campaign: "featured_app", content: surface })
     : null;
@@ -144,7 +146,7 @@ function FeaturedCard({
               className="h-12 w-12"
             />
           </a>
-        ) : (
+        ) : href ? (
           <Link
             to={href}
             onClick={recordClick}
@@ -157,7 +159,7 @@ function FeaturedCard({
               className="h-12 w-12"
             />
           </Link>
-        )}
+        ) : null}
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-bold">{placement.app.name}</h3>
           {placement.app.tagline && (
@@ -177,11 +179,11 @@ function FeaturedCard({
             >
               Visit website
             </a>
-          ) : (
+          ) : href ? (
             <Link to={href} onClick={recordClick} className={action}>
               View app
             </Link>
-          )}
+          ) : null}
         </div>
       </div>
     </article>

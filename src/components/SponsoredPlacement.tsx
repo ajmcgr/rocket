@@ -11,7 +11,7 @@ type Placement = {
   sponsorship_type: "featured_app" | "category_sponsor";
   category: string | null;
   destination_url: string | null;
-  app: { id: string; name: string; slug: string | null; tagline: string | null; logo_url: string | null };
+  app: { id: string | null; name: string; slug: string | null; tagline: string | null; logo_url: string | null };
 };
 
 function recordPlacementMetric(placement: Placement, eventType: "view" | "click") {
@@ -57,7 +57,9 @@ export default function SponsoredPlacement({ category }: { category?: string }) 
   }, [placement]);
   if (loading) return <SponsoredAdSkeleton category />;
   if (!placement) return null;
-  const href = `/apps/${placement.app.slug || placement.app.id}?sponsor=${placement.sponsorship_id}`;
+  const href = placement.app.id
+    ? `/apps/${placement.app.slug || placement.app.id}?sponsor=${placement.sponsorship_id}`
+    : null;
   const website = placement.destination_url?.startsWith("https://")
     ? outboundWebsiteUrl(placement.destination_url, {
       campaign: placement.sponsorship_type, content: category ? "category" : "homepage",
@@ -79,9 +81,9 @@ export default function SponsoredPlacement({ category }: { category?: string }) 
             aria-label={`Visit ${placement.app.name} website`} className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-sky-500">
             <AppLogo name={placement.app.name} src={placement.app.logo_url} className="h-14 w-14" />
           </a>
-        : <Link to={href} onClick={recordClick} aria-label={`View ${placement.app.name}`} className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-sky-500">
+        : href ? <Link to={href} onClick={recordClick} aria-label={`View ${placement.app.name}`} className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-sky-500">
             <AppLogo name={placement.app.name} src={placement.app.logo_url} className="h-14 w-14" />
-          </Link>}
+          </Link> : null}
       <div className="min-w-0 flex-1">
         <h2 className="text-lg font-bold">{placement.app.name}</h2>
         {placement.app.tagline && <p className="mt-1 line-clamp-2 text-sm text-neutral-600">{placement.app.tagline}</p>}
@@ -90,8 +92,8 @@ export default function SponsoredPlacement({ category }: { category?: string }) 
       {website
         ? <a href={website} target="_blank" rel="sponsored noopener noreferrer" onClick={recordClick}
             className="rocket-sponsored-action inline-flex min-h-11 shrink-0 items-center rounded-xl border border-sky-600 px-4 text-sm font-semibold text-sky-700 hover:bg-sky-50">Visit website</a>
-        : <Link to={href} onClick={recordClick}
-            className="rocket-sponsored-action inline-flex min-h-11 shrink-0 items-center rounded-xl border border-sky-600 px-4 text-sm font-semibold text-sky-700 hover:bg-sky-50">View app</Link>}
+        : href ? <Link to={href} onClick={recordClick}
+            className="rocket-sponsored-action inline-flex min-h-11 shrink-0 items-center rounded-xl border border-sky-600 px-4 text-sm font-semibold text-sky-700 hover:bg-sky-50">View app</Link> : null}
     </div>
   </section>;
 }
