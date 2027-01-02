@@ -36,16 +36,16 @@ export const Route = createFileRoute("/recap/s/$id")({
 function PublicRecapPage() {
   const data = Route.useLoaderData();
   useEffect(() => { if (data) track("rocket_recap_public_visited", { id: data.id }); }, [data]);
-  if (!data) return <main className="mx-auto max-w-2xl px-5 py-24"><h1 className="text-3xl font-bold">This recap is unavailable.</h1><p className="mt-3 text-neutral-600">The owner may have revoked its public link.</p><Link to="/" className="mt-6 inline-block font-semibold text-sky-700">Explore Rocket</Link></main>;
+  if (!data) return <main className="mx-auto max-w-2xl px-5 py-24 text-neutral-950 dark:text-neutral-100"><h1 className="text-3xl font-bold">This recap is unavailable.</h1><p className="mt-3 text-neutral-600 dark:text-neutral-300">The owner may have revoked its public link.</p><Link to="/" className="mt-6 inline-block font-semibold text-sky-700 dark:text-sky-300">Explore Rocket</Link></main>;
   const { snapshot } = data;
-  return <main className="mx-auto max-w-4xl px-5 py-12 sm:py-20">
-    <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-600">Rocket Recap</p>
+  return <main className="mx-auto max-w-4xl px-5 py-12 text-neutral-950 dark:text-neutral-100 sm:py-20">
+    <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-700 dark:text-sky-300">Rocket Recap</p>
     <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-6xl">{monthLabel(snapshot.month)} on Rocket.</h1>
-    <p className="mt-4 text-lg text-neutral-600">A month building in public with <Link to={data.profile_url} onClick={() => track("rocket_recap_profile_clicked", { id: data.id })} className="font-semibold text-sky-700">@{data.username}</Link>.</p>
-    <section className="mt-10 rounded-3xl bg-[#0b1522] p-7 text-white sm:p-12">
-      {snapshot.app && <p className="text-sm font-bold text-[#72c0ed]">{snapshot.app.name}</p>}
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">{Object.entries(snapshot.metrics).map(([key, value]) => <div key={key} className="rounded-2xl border border-white/15 bg-white/5 p-6"><p className="text-5xl font-bold">{Number(value).toLocaleString()}</p><p className="mt-3 text-slate-300">{key === "views" ? "Recorded app visits" : "Recorded website clicks"}</p></div>)}</div>
+    <p className="mt-4 text-lg text-neutral-600 dark:text-neutral-300">A month building in public with <Link to={data.profile_url} onClick={() => track("rocket_recap_profile_clicked", { id: data.id })} className="font-semibold text-sky-700 dark:text-sky-300">@{data.username}</Link>.</p>
+    <section className="mt-10 rounded-3xl border border-neutral-200 bg-[#fff] p-7 text-neutral-950 dark:border-white/10 dark:bg-[#0b1522] dark:text-white sm:p-12">
+      {snapshot.app && <p className="text-sm font-bold text-sky-700 dark:text-[#72c0ed]">{snapshot.app.name}</p>}
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">{Object.entries(snapshot.metrics).map(([key, value]) => <div key={key} className="rounded-2xl border border-neutral-200 bg-[#f8fafc] p-6 dark:border-white/15 dark:bg-white/5"><p className="text-5xl font-bold">{Number(value).toLocaleString()}</p><p className="mt-3 text-neutral-600 dark:text-slate-300">{key === "views" ? "Recorded app visits" : "Recorded website clicks"}</p></div>)}</div>
     </section>
-    <div className="mt-8 flex flex-wrap gap-5 text-sm font-semibold text-sky-700">{snapshot.app && <Link to={`/apps/${snapshot.app.slug}`} onClick={() => track("rocket_recap_app_clicked", { id: data.id })}>Explore {snapshot.app.name}</Link>}<Link to={data.profile_url}>View @{data.username}</Link><Link to="/">Discover more on Rocket</Link></div>
+    <div className="mt-8 flex flex-wrap gap-5 text-sm font-semibold text-sky-700 dark:text-sky-300">{snapshot.app && <Link to={`/apps/${snapshot.app.slug}`} onClick={() => track("rocket_recap_app_clicked", { id: data.id })}>Explore {snapshot.app.name}</Link>}<Link to={data.profile_url}>View @{data.username}</Link><Link to="/">Discover more on Rocket</Link></div>
   </main>;
 }
