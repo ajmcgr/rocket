@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { track } from "@/lib/analytics";
+import { Check } from "lucide-react";
 
 type AdType = "featured_app" | "category_sponsor" | "newsletter" | "combined";
 type OwnedApp = { id: string; name: string; categories: string[] };
@@ -22,21 +23,48 @@ const offers = {
   featured_app: {
     title: "Featured App", price: "$49", duration: "7 days", button: "Feature an app",
     description: "Rotate your app across homepage Featured App positions and eligible public Rocket pages for 7 days.",
+    bullets: [
+      "7 days of website placement after verified payment",
+      "Homepage Featured App rotation",
+      "Placement on eligible public Rocket pages",
+      "Shared rotation with equal chance of selection",
+      "Placement views and ad clicks in My Advertising",
+    ],
     details: "Placement is shared with other advertisers, with an equal chance of selection on each rotation. Sponsorships are clearly labelled and do not affect organic rankings or Rocket Picks. Traffic and sales are not guaranteed.",
   },
   category_sponsor: {
     title: "Category Sponsor", price: "$299", duration: "30 days", button: "Sponsor a category",
     description: "Sponsor a Rocket category for 30 days and reach people actively exploring apps in your space.",
+    bullets: [
+      "30 days in an eligible app category",
+      "Reach people browsing apps in your category",
+      "Shared rotation with other category sponsors",
+      "Clearly labelled sponsored placement",
+      "Placement views and ad clicks in My Advertising",
+    ],
     details: "Shared rotation with other sponsors in your chosen category, with an equal chance of selection. Does not affect category rankings. Traffic and sales are not guaranteed.",
   },
   newsletter: {
     title: "Newsletter Sponsorship", price: "$149", duration: "one weekly issue", button: "Sponsor a newsletter issue",
     description: "Feature your app in one Rocket newsletter issue with a link to your Rocket profile or website.",
+    bullets: [
+      "Featured in one Rocket newsletter issue",
+      "Link to your Rocket app profile or website",
+      "Issue date and creative confirmed by email",
+      "Clearly labelled sponsored feature",
+    ],
     details: "The issue date and creative are confirmed by email after purchase. We limit outstanding newsletter placements. Sponsored content is clearly labelled. Opens, clicks, traffic and sales are not guaranteed.",
   },
   combined: {
     title: "Combined Package", price: "$199", duration: "30 days + one issue", button: "Book the combined package",
     description: "Get 30 days of shared Featured App rotation on Rocket plus one Rocket newsletter sponsorship.",
+    bullets: [
+      "30 days of shared Featured App rotation",
+      "Homepage and eligible public page placements",
+      "One Rocket newsletter issue",
+      "Link to your Rocket app profile or website",
+      "Clearly labelled sponsored placements",
+    ],
     details: "Website placement starts after verified payment and rotates with other advertisers. The newsletter issue date and creative are confirmed by email. Both placements are labelled as sponsored and do not affect organic rankings. Traffic and sales are not guaranteed.",
   },
 } as const;
@@ -153,7 +181,13 @@ export default function Advertise() {
           <h2 className="mt-3 text-2xl font-bold">{offers[key].title}</h2>
           <p className="mt-2 text-4xl font-bold">{offers[key].price}<span className="ml-2 text-base font-medium text-neutral-500">USD</span></p>
           <p className="mt-5 text-neutral-700">{offers[key].description}</p>
-          <p className="mt-3 text-sm leading-relaxed text-neutral-500">{offers[key].details}</p>
+          <ul className="mt-6 space-y-3" aria-label={`${offers[key].title} includes`}>
+            {offers[key].bullets.map((bullet) => <li key={bullet} className="flex items-start gap-3 text-sm leading-relaxed text-neutral-700">
+              <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-sky-700" />
+              <span>{bullet}</span>
+            </li>)}
+          </ul>
+          <p className="mt-6 border-t border-neutral-100 pt-4 text-xs leading-relaxed text-neutral-500">{offers[key].details}</p>
           {user ? <button className="mt-7 min-h-11 rounded-xl bg-[#167ac6] px-5 font-semibold text-white hover:bg-[#1268aa] disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => selectOffer(key)} disabled={!ready[key]}>
               {ready[key] ? offers[key].button : "Booking unavailable"}</button>
