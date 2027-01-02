@@ -68,5 +68,7 @@ describe("Beehiiv subscriber hygiene eligibility", () => {
     data.now = "2027-01-01T00:00:00Z";
     expect(evaluateBeehiivHygiene(data).blockedReason).toBe("removal_cap_exceeded");
     expect(evaluateBeehiivHygiene(data).eligibleIds).toEqual([]);
+    data.minimumAgeDays = 29;
+    expect(() => evaluateBeehiivHygiene(data)).toThrow("Invalid hygiene setting");
   });
 });

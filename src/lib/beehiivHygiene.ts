@@ -75,7 +75,7 @@ export function evaluateBeehiivHygiene(input: HygieneInput): HygieneReport {
   const now = validDate(input.now);
   if (!Number.isFinite(now)) throw new Error("Invalid report time");
   const count = wholeNumber(input.consecutiveEditions, 3, 1, 12);
-  const ageDays = wholeNumber(input.minimumAgeDays, 30, 1, 3650);
+  const ageDays = wholeNumber(input.minimumAgeDays, 30, 30, 3650);
   const graceHours = wholeNumber(input.graceHours, 72, 72, 720);
   const cap = input.maximumRemovalPercent ?? 10;
   if (!Number.isFinite(cap) || cap <= 0 || cap > 100) throw new Error("Invalid removal cap");
