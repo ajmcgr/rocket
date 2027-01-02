@@ -6,6 +6,7 @@ type Row = {
   id: string; type: string; app_id: string; app_name: string; category: string | null;
   buyer: string | null; amount_cents: number; payment_status: string;
   status: string; start: string | null; end: string | null; moderation_hold: boolean;
+  newsletter_fulfilled_at: string | null;
 };
 const rpc = supabase.rpc.bind(supabase) as unknown as
   (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
@@ -28,6 +29,13 @@ export default function AdminSponsorships() {
     else await load();
     setBusy(false);
   };
+  const markNewsletterFulfilled = async (row: Row) => {
+    setBusy(true); setError("");
+    const result = await rpc("rocket_admin_mark_newsletter_fulfilled", { p_id: row.id });
+    if (result.error) setError(result.error.message);
+    else await load();
+    setBusy(false);
+  };
   return <section className="rocket-admin-panel" aria-labelledby="admin-advertising">
     <h2 id="admin-advertising">Advertising</h2>
     <p className="rocket-admin-muted">Paid placements are separate from editorial picks and rankings. Holds stop display; only verified Stripe payment creates a paid booking.</p>
@@ -35,9 +43,12 @@ export default function AdminSponsorships() {
     {rows.length ? <div className="rocket-admin-list">{rows.map((row) => <article key={row.id}>
       <strong><Link to={`/apps/${row.app_id}`}>{row.app_name || "App"}</Link> · {row.type.replaceAll("_", " ")}{row.category ? ` · ${row.category}` : ""}</strong>
       <p>{row.status} · payment {row.payment_status} · ${(row.amount_cents / 100).toFixed(2)} USD</p>
-      <p>Buyer {row.buyer || "—"} · {date(row.start)} – {date(row.end)}</p>
-      <p>{row.moderation_hold ? "Display held for moderation" : "No moderation hold"}</p>
-      <button disabled={busy || !["active", "scheduled"].includes(row.status)} onClick={() => void hold(row)}>{row.moderation_hold ? "Release hold" : "Hold display"}</button>
+      <p>Buyer {row.buyer || "—"}{row.type !== "newsletter" ? ` · Website: ${date(row.start)} – ${date(row.end)}` : ""}</p>
+      {row.type !== "newsletter" && <p>{row.moderation_hold ? "Display held for moderation" : "No moderation hold"}</p>}
+      {(row.type === "newsletter" || row.type === "combined") && <p>Newsletter: {row.newsletter_fulfilled_at ? `Published ${date(row.newsletter_fulfilled_at)}` : "Awaiting publication"}</p>}
+      {(row.type === "newsletter" || row.type === "combined") && row.payment_status === "paid" && !row.newsletter_fulfilled_at &&
+        <button disabled={busy} onClick={() => void markNewsletterFulfilled(row)}>Mark newsletter issue published</button>}
+      {row.type !== "newsletter" && <button disabled={busy || !["active", "scheduled"].includes(row.status)} onClick={() => void hold(row)}>{row.moderation_hold ? "Release hold" : "Hold display"}</button>}
     </article>)}</div> : <p className="rocket-admin-muted">No sponsorships yet.</p>}
   </section>;
 }

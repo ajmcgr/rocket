@@ -12,7 +12,7 @@ const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey);
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-type AdType = "featured_app" | "category_sponsor";
+type AdType = "featured_app" | "category_sponsor" | "newsletter" | "combined";
 const products: Record<
   AdType,
   { name: string; amount: number; duration: number }
@@ -23,6 +23,8 @@ const products: Record<
     amount: 29900,
     duration: 30,
   },
+  newsletter: { name: "Rocket Newsletter Sponsorship", amount: 14900, duration: 30 },
+  combined: { name: "Rocket Combined Package", amount: 19900, duration: 30 },
 };
 
 function destinationUrl(value: unknown): string | null | undefined {
@@ -127,7 +129,7 @@ async function platformStripe(testMode: boolean) {
   return stripe;
 }
 
-async function canonicalPrice(stripe: Stripe, type: AdType, testMode: boolean) {
+async function canonicalPrice(stripe: Stripe, type: "featured_app" | "category_sponsor", testMode: boolean) {
   const { data: configuration, error } = await admin
     .from("rocket_sponsorship_prices")
     .select("live_product_id,test_product_id,live_price_id,test_price_id")
@@ -182,7 +184,7 @@ async function releaseExpiredHolds(
       : pendingQuery.eq("target_category", category);
   const { data: pending, error } = await pendingQuery
     .lte("hold_expires_at", new Date().toISOString())
-    .limit(type === "featured_app" ? 8 : 1);
+    .limit(type === "category_sponsor" ? 1 : 8);
   if (error) throw error;
   for (const hold of pending || []) {
     if (hold.stripe_checkout_session_id) {
@@ -230,13 +232,15 @@ Deno.serve(async (req) => {
         Deno.env.get("STRIPE_ADVERTISING_TEST_WEBHOOK_SECRET"),
       );
       return reply(req, {
-        products: (data || []).map((row) => ({
+        products: [...(data || []).map((row) => ({
           type: row.product_code,
           ready:
             billingReady && Boolean(row.live_product_id && row.live_price_id),
           test_ready:
             testReady && Boolean(row.test_product_id && row.test_price_id),
         })),
+          { type: "newsletter", ready: billingReady, test_ready: testReady },
+          { type: "combined", ready: billingReady, test_ready: testReady }],
       });
     }
     if (body.action === "inventory") {
@@ -311,7 +315,7 @@ Deno.serve(async (req) => {
         admin
           .from("rocket_sponsorships")
           .select(
-            "id,sponsorship_type,target_app_id,target_category,homepage_slot_id,destination_url,amount_cents,paid_amount_cents,currency,scheduled_start_at,scheduled_end_at,actual_start_at,actual_end_at,status,stripe_payment_status,stripe_livemode,moderation_hold,created_at",
+            "id,sponsorship_type,target_app_id,target_category,homepage_slot_id,destination_url,amount_cents,paid_amount_cents,currency,scheduled_start_at,scheduled_end_at,actual_start_at,actual_end_at,status,stripe_payment_status,stripe_livemode,moderation_hold,newsletter_fulfilled_at,created_at",
           )
           .eq("purchaser_user_id", user.id)
           .eq("stripe_livemode", true)
@@ -362,12 +366,12 @@ Deno.serve(async (req) => {
     const appId = body.app_id;
     const category = type === "category_sponsor" ? body.category : null;
     if (
-      (type !== "featured_app" && type !== "category_sponsor") ||
+      !["featured_app", "category_sponsor", "newsletter", "combined"].includes(type) ||
       typeof appId !== "string" ||
       !uuid.test(appId) ||
       (type === "category_sponsor" &&
         (typeof category !== "string" || category.length > 120)) ||
-      (type === "featured_app" && body.category != null)
+      (type !== "category_sponsor" && body.category != null)
     )
       return reply(req, { error: "invalid_sponsorship" }, 400);
     const selectedDestination = destinationUrl(body.destination_url);
@@ -441,7 +445,8 @@ Deno.serve(async (req) => {
     )
       throw new Error("Advertising payment confirmation unavailable");
     const stripe = await platformStripe(testMode);
-    const { priceId } = await canonicalPrice(stripe, type, testMode);
+    const priceId = type === "featured_app" || type === "category_sponsor"
+      ? (await canonicalPrice(stripe, type, testMode)).priceId : null;
     await releaseExpiredHolds(stripe, type, !testMode, category);
     const { data: booking, error: reserveError } = await admin.rpc(
       "reserve_rocket_sponsorship",
@@ -470,7 +475,11 @@ Deno.serve(async (req) => {
         {
           mode: "payment",
           payment_method_types: ["card"],
-          line_items: [{ price: priceId, quantity: 1 }],
+          line_items: priceId
+            ? [{ price: priceId, quantity: 1 }]
+            : [{ price_data: { currency: "usd", unit_amount: products[type].amount,
+                product_data: { name: products[type].name,
+                  metadata: { rocket_product_type: type } } }, quantity: 1 }],
           allow_promotion_codes: true,
           client_reference_id: booking.id,
           customer_email: user.email || undefined,

@@ -72,6 +72,8 @@ export type AnalyticsEvent =
   | "advertise_page_viewed"
   | "featured_app_selected"
   | "category_sponsor_selected"
+  | "newsletter_sponsor_selected"
+  | "combined_package_selected"
   | "sponsorship_checkout_started"
   | "sponsored_impression"
   | "sponsored_click"
