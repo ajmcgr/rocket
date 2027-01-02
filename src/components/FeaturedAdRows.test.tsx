@@ -19,6 +19,20 @@ describe("featured homepage inventory", () => {
     cleanup();
     vi.clearAllMocks();
   });
+  it("renders a custom advertiser without inventing an app profile", async () => {
+    featuredAdsMock.loadFeaturedPlacements.mockResolvedValue({
+      placements: [{
+        sponsorship_id: "sponsor-custom", homepage_slot_id: "homepage_featured_1",
+        destination_url: "https://example.com/",
+        app: { id: null, slug: null, name: "Example Sponsor", tagline: "A useful tool", logo_url: null },
+      }],
+      occupiedSlotIds: [],
+    });
+    render(<MemoryRouter><FeaturedAdRows slots={[1]} surface="homepage" /></MemoryRouter>);
+    expect(await screen.findByText("Example Sponsor")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "View app" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Visit website" }).getAttribute("href")).toContain("https://example.com/");
+  });
   it.each(["homepage", "footer"] as const)(
     "uses only the chosen ad destination on %s",
     async (surface) => {

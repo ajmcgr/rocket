@@ -3,7 +3,8 @@ import { Link } from "@/lib/router-compat";
 import { supabase } from "@/integrations/supabase/client";
 
 type Row = {
-  id: string; type: string; app_id: string; app_name: string; category: string | null;
+  id: string; type: string; app_id: string | null; app_name: string; category: string | null;
+  custom_tagline: string | null; custom_logo_url: string | null; destination_url: string | null;
   buyer: string | null; amount_cents: number; payment_status: string;
   status: string; start: string | null; end: string | null; moderation_hold: boolean;
   newsletter_fulfilled_at: string | null;
@@ -41,10 +42,12 @@ export default function AdminSponsorships() {
     <p className="rocket-admin-muted">Paid placements are separate from editorial picks and rankings. Holds stop display; only verified Stripe payment creates a paid booking.</p>
     {error && <p className="rocket-admin-error" role="alert">{error}</p>}
     {rows.length ? <div className="rocket-admin-list">{rows.map((row) => <article key={row.id}>
-      <strong><Link to={`/apps/${row.app_id}`}>{row.app_name || "App"}</Link> · {row.type.replaceAll("_", " ")}{row.category ? ` · ${row.category}` : ""}</strong>
+      <strong>{row.app_id ? <Link to={`/apps/${row.app_id}`}>{row.app_name || "App"}</Link> : row.app_name || "Custom ad"} · {row.type.replaceAll("_", " ")}{row.category ? ` · ${row.category}` : ""}</strong>
+      {row.custom_logo_url && <div className="flex items-center gap-3"><img src={row.custom_logo_url} alt="" className="size-12 rounded-lg object-cover" /><span>{row.custom_tagline}</span></div>}
+      {row.destination_url && <p>Destination: <a href={row.destination_url} target="_blank" rel="noopener noreferrer">{row.destination_url}</a></p>}
       <p>{row.status} · payment {row.payment_status} · ${(row.amount_cents / 100).toFixed(2)} USD</p>
       <p>Buyer {row.buyer || "—"}{row.type !== "newsletter" ? ` · Website: ${date(row.start)} – ${date(row.end)}` : ""}</p>
-      {row.type !== "newsletter" && <p>{row.moderation_hold ? "Display held for moderation" : "No moderation hold"}</p>}
+      {row.type !== "newsletter" && <p>{row.moderation_hold ? "Display held for creative review" : "No moderation hold"}</p>}
       {(row.type === "newsletter" || row.type === "combined") && <p>Newsletter: {row.newsletter_fulfilled_at ? `Published ${date(row.newsletter_fulfilled_at)}` : "Awaiting publication"}</p>}
       {(row.type === "newsletter" || row.type === "combined") && row.payment_status === "paid" && !row.newsletter_fulfilled_at &&
         <button disabled={busy} onClick={() => void markNewsletterFulfilled(row)}>Mark newsletter issue published</button>}

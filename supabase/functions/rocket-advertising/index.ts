@@ -61,6 +61,35 @@ function destinationUrl(value: unknown): string | null | undefined {
   }
 }
 
+async function customCreative(body: Record<string, unknown>, userId: string) {
+  const name = typeof body.custom_name === "string" ? body.custom_name.trim() : "";
+  const tagline = typeof body.custom_tagline === "string" ? body.custom_tagline.trim() : "";
+  const logo = body.custom_logo_url;
+  const prefix = `https://mcp.tryrocket.ai/storage/v1/object/public/rocket-sponsor-creatives/${userId}/`;
+  if (!name || name.length > 80 || tagline.length > 180 ||
+    /[\u0000-\u001f\u007f]/.test(name + tagline) ||
+    typeof logo !== "string" || !logo.startsWith(prefix))
+    return null;
+  const file = logo.slice(prefix.length);
+  if (!new RegExp(`^${uuid.source.slice(1, -1)}\\.png$`, "i").test(file))
+    return null;
+  const { data, error } = await admin.storage.from("rocket-sponsor-creatives")
+    .download(`${userId}/${file}`);
+  // Storage serves some downloads as octet-stream. The bucket restricts MIME,
+  // and the PNG signature and dimensions below validate the actual bytes.
+  if (error || !data || data.size > 5_242_880)
+    return null;
+  const bytes = new Uint8Array(await data.slice(0, 24).arrayBuffer());
+  const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (signature.some((byte, index) => bytes[index] !== byte) ||
+    String.fromCharCode(...bytes.slice(12, 16)) !== "IHDR") return null;
+  const view = new DataView(bytes.buffer);
+  const width = view.getUint32(16);
+  const height = view.getUint32(20);
+  if (width !== height || width < 256 || width > 2048) return null;
+  return { name, tagline: tagline || null, logo };
+}
+
 function reply(req: Request, body: Record<string, unknown>, status = 200) {
   const requestOrigin = req.headers.get("Origin");
   return new Response(JSON.stringify(body), {
@@ -214,12 +243,12 @@ Deno.serve(async (req) => {
     if (!body || typeof body !== "object" || Array.isArray(body))
       return reply(req, { error: "invalid_request" }, 400);
     if (body.action === "catalog") {
-      const { data, error } = await admin
+      const [{ data, error }, categories] = await Promise.all([admin
         .from("rocket_sponsorship_prices")
         .select(
           "product_code,live_product_id,live_price_id,test_product_id,test_price_id",
-        );
-      if (error) throw error;
+        ), admin.from("public_app_categories").select("category").order("category").limit(200)]);
+      if (error || categories.error) throw error || categories.error;
       const billingReady = Boolean(
         Deno.env.get("ROCKET_ADVERTISING_LIVE_CHECKOUT_ENABLED") === "true" &&
         Deno.env.get("STRIPE_SECRET_KEY")?.startsWith("sk_live_") &&
@@ -232,6 +261,7 @@ Deno.serve(async (req) => {
         Deno.env.get("STRIPE_ADVERTISING_TEST_WEBHOOK_SECRET"),
       );
       return reply(req, {
+        categories: (categories.data || []).map((row) => row.category),
         products: [...(data || []).map((row) => ({
           type: row.product_code,
           ready:
@@ -272,8 +302,8 @@ Deno.serve(async (req) => {
       if (
         typeof body.sponsorship_id !== "string" ||
         !uuid.test(body.sponsorship_id) ||
-        typeof body.app_id !== "string" ||
-        !uuid.test(body.app_id) ||
+        (body.app_id !== null && (typeof body.app_id !== "string" ||
+          !uuid.test(body.app_id))) ||
         (body.event_type !== "view" && body.event_type !== "click") ||
         !["homepage", "footer", "category"].includes(body.placement_type)
       )
@@ -315,7 +345,7 @@ Deno.serve(async (req) => {
         admin
           .from("rocket_sponsorships")
           .select(
-            "id,sponsorship_type,target_app_id,target_category,homepage_slot_id,destination_url,amount_cents,paid_amount_cents,currency,scheduled_start_at,scheduled_end_at,actual_start_at,actual_end_at,status,stripe_payment_status,stripe_livemode,moderation_hold,newsletter_fulfilled_at,created_at",
+            "id,sponsorship_type,target_app_id,target_category,homepage_slot_id,destination_url,custom_name,custom_tagline,custom_logo_url,amount_cents,paid_amount_cents,currency,scheduled_start_at,scheduled_end_at,actual_start_at,actual_end_at,status,stripe_payment_status,stripe_livemode,moderation_hold,newsletter_fulfilled_at,created_at",
           )
           .eq("purchaser_user_id", user.id)
           .eq("stripe_livemode", true)
@@ -367,15 +397,14 @@ Deno.serve(async (req) => {
     const category = type === "category_sponsor" ? body.category : null;
     if (
       !["featured_app", "category_sponsor", "newsletter", "combined"].includes(type) ||
-      typeof appId !== "string" ||
-      !uuid.test(appId) ||
+      (appId !== null && (typeof appId !== "string" || !uuid.test(appId))) ||
       (type === "category_sponsor" &&
         (typeof category !== "string" || category.length > 120)) ||
       (type !== "category_sponsor" && body.category != null)
     )
       return reply(req, { error: "invalid_sponsorship" }, 400);
     const selectedDestination = destinationUrl(body.destination_url);
-    if (selectedDestination === undefined)
+    if (selectedDestination === undefined || (appId === null && !selectedDestination))
       return reply(req, { error: "invalid_destination_url" }, 400);
     const testMode = body.mode === "test";
     if (testMode) {
@@ -427,6 +456,12 @@ Deno.serve(async (req) => {
     }
     if (body.action !== "checkout")
       return reply(req, { error: "invalid_action" }, 400);
+    const creative = appId === null ? await customCreative(body, user.id) : null;
+    if (appId === null && !creative)
+      return reply(req, { error: "Upload a square PNG creative and complete the title before checkout." }, 400);
+    if (appId !== null && (body.custom_name != null || body.custom_tagline != null ||
+      body.custom_logo_url != null))
+      return reply(req, { error: "invalid_creative_target" }, 400);
     if (
       !testMode &&
       Deno.env.get("ROCKET_ADVERTISING_LIVE_CHECKOUT_ENABLED") !== "true"
@@ -457,6 +492,9 @@ Deno.serve(async (req) => {
         p_category: category,
         p_livemode: !testMode,
         p_email: user.email || null,
+        p_custom_name: creative?.name || null,
+        p_custom_tagline: creative?.tagline || null,
+        p_custom_logo_url: creative?.logo || null,
       },
     );
     if (reserveError || !booking)
