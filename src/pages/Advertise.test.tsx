@@ -27,6 +27,7 @@ it("lets a signed-in app owner review the $149 newsletter checkout", async () =>
     ] }, error: null };
     if (body.action === "mine") return { data: { apps: [{ id: "app-1", name: "Example App", categories: ["Productivity"] }], sponsorships: [] }, error: null };
     if (body.action === "quote") return { data: { quote: { available: true, start: "2027-01-01T00:00:00Z", end: "2027-01-31T00:00:00Z" } }, error: null };
+    if (body.action === "checkout") return { data: { url: "https://checkout.stripe.com/test", start: "2027-01-01T00:00:00Z", end: "2027-01-31T00:00:00Z", checkout_expires_at: "2027-01-01T00:30:00Z" }, error: null };
     return { data: null, error: null };
   });
   render(<Advertise />);
@@ -38,8 +39,12 @@ it("lets a signed-in app owner review the $149 newsletter checkout", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Sponsor a newsletter issue" }));
   fireEvent.change(screen.getByRole("combobox", { name: "Your eligible app" }), { target: { value: "app-1" } });
   await screen.findByRole("button", { name: "Proceed to Payment" });
+  expect(screen.getByAltText("Stripe").getAttribute("src")).toBe("/stripe-wordmark.png");
   expect(mocks.invoke).toHaveBeenCalledWith("rocket-advertising", expect.objectContaining({
     body: expect.objectContaining({ action: "quote", type: "newsletter", app_id: "app-1" }),
   }));
   expect(screen.getByText(/date and creative confirmed by email after purchase/i)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Proceed to Payment" }));
+  await screen.findByText("Final booking review");
+  expect(screen.getByAltText("Stripe").getAttribute("src")).toBe("/stripe-wordmark.png");
 });

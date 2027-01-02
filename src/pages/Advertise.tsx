@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "@/lib/router-compat";
 import SiteHeader from "@/components/SiteHeader";
+import StripePaymentAttribution from "@/components/StripePaymentAttribution";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
@@ -236,7 +237,10 @@ export default function Advertise() {
           {(type === "newsletter" || type === "combined") && <p className="mt-1"><strong>Newsletter:</strong> One issue; date and creative confirmed by email after purchase.</p>}
           <p className="mt-1"><strong>Due:</strong> {offers[type].price} USD, one-time</p>
           <p className="mt-3 text-neutral-600">Availability is confirmed again at checkout. Website placement starts only after verified payment.</p>
-          {!reservedCheckout && <button onClick={checkout} disabled={pending || !ready[type] || (destinationMode === "website" && !validWebsiteUrl(websiteUrl))} className="mt-4 min-h-11 rounded-xl bg-[#167ac6] px-5 font-semibold text-white disabled:opacity-50">{pending ? "Preparing payment…" : "Proceed to Payment"}</button>}
+          {!reservedCheckout && <div className="mt-4 flex flex-wrap items-center gap-4">
+            <button onClick={checkout} disabled={pending || !ready[type] || (destinationMode === "website" && !validWebsiteUrl(websiteUrl))} className="min-h-11 rounded-xl bg-[#167ac6] px-5 font-semibold text-white disabled:opacity-50">{pending ? "Preparing payment…" : "Proceed to Payment"}</button>
+            <StripePaymentAttribution />
+          </div>}
         </div>}
         {reservedCheckout && <div className="mt-5 rounded-xl border border-sky-200 bg-white p-5 text-sm">
           <p className="font-semibold">Final booking review</p>
@@ -245,11 +249,14 @@ export default function Advertise() {
           {type !== "newsletter" && <p className="mt-1">Website placement: {formatDate(reservedCheckout.start)} – {formatDate(reservedCheckout.end)}</p>}
           {(type === "newsletter" || type === "combined") && <p className="mt-1">Newsletter issue date and creative confirmed by email after purchase.</p>}
           <p className="mt-1">{offers[type].price} USD, one-time. Stripe checkout expires {formatDate(reservedCheckout.checkout_expires_at)}.</p>
-          <button onClick={() => { track("sponsorship_checkout_started", { sponsorship_type: type,
-            sponsorship_id: reservedCheckout.sponsorship_id, slot_id: reservedCheckout.homepage_slot_id,
-            placement_type: type === "category_sponsor" ? "category" : type === "newsletter" ? "newsletter" : "homepage",
-            occurred_at: new Date().toISOString() }); window.location.assign(reservedCheckout.url); }}
-            className="mt-4 min-h-11 rounded-xl bg-[#167ac6] px-5 font-semibold text-white">Open Stripe Checkout</button>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <button onClick={() => { track("sponsorship_checkout_started", { sponsorship_type: type,
+              sponsorship_id: reservedCheckout.sponsorship_id, slot_id: reservedCheckout.homepage_slot_id,
+              placement_type: type === "category_sponsor" ? "category" : type === "newsletter" ? "newsletter" : "homepage",
+              occurred_at: new Date().toISOString() }); window.location.assign(reservedCheckout.url); }}
+              className="min-h-11 rounded-xl bg-[#167ac6] px-5 font-semibold text-white">Open Stripe Checkout</button>
+            <StripePaymentAttribution />
+          </div>
         </div>}
         {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
       </section>}
