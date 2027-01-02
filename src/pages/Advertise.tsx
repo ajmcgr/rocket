@@ -324,7 +324,7 @@ export default function Advertise() {
           {!reservedCheckout && <button onClick={checkout} disabled={pending || uploading || !ready[type] ||
             (creativeMode === "app" && !appId) || (creativeMode === "custom" && (!customName.trim() || !customLogoUrl || !validWebsiteUrl(websiteUrl))) ||
             (creativeMode === "app" && destinationMode === "website" && !validWebsiteUrl(websiteUrl))}
-            className="mt-4 min-h-11 rounded-xl bg-[#167ac6] px-5 font-semibold text-white disabled:opacity-50">{pending ? "Reserving…" : `Reserve and review · ${offers[type].price}`}</button>}
+            className="mt-4 min-h-11 rounded-xl bg-[#167ac6] px-5 font-semibold text-white disabled:opacity-50">{pending ? "Preparing payment…" : "Proceed to Payment"}</button>}
         </div>}
         {reservedCheckout && <div className="mt-5 rounded-xl border border-sky-200 bg-white p-5 text-sm">
           <p className="font-semibold">Final booking review</p>

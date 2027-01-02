@@ -42,7 +42,7 @@ it("lets a signed-in app owner review the $149 newsletter checkout", async () =>
   await waitFor(() => expect(screen.getByRole("button", { name: "Sponsor a newsletter issue" }).hasAttribute("disabled")).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "Sponsor a newsletter issue" }));
   fireEvent.change(screen.getByRole("combobox", { name: "Your eligible app" }), { target: { value: "app-1" } });
-  await screen.findByRole("button", { name: "Reserve and review · $149" });
+  await screen.findByRole("button", { name: "Proceed to Payment" });
   expect(mocks.invoke).toHaveBeenCalledWith("rocket-advertising", expect.objectContaining({
     body: expect.objectContaining({ action: "quote", type: "newsletter", app_id: "app-1" }),
   }));
@@ -68,7 +68,7 @@ it("offers a custom ad and quotes it without an owned app", async () => {
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("rocket-advertising", expect.objectContaining({
     body: expect.objectContaining({ action: "quote", type: "newsletter", app_id: null }),
   })));
-  expect(screen.getByRole("button", { name: "Reserve and review · $149" }).hasAttribute("disabled")).toBe(true);
+  expect(screen.getByRole("button", { name: "Proceed to Payment" }).hasAttribute("disabled")).toBe(true);
   const logo = "https://mcp.tryrocket.ai/storage/v1/object/public/rocket-sponsor-creatives/buyer-1/33333333-3333-4333-8333-333333333333.png";
   mocks.upload.mockResolvedValue({ error: null });
   mocks.getPublicUrl.mockReturnValue({ data: { publicUrl: logo } });
@@ -80,7 +80,7 @@ it("offers a custom ad and quotes it without an owned app", async () => {
   await screen.findByAltText("Custom ad icon preview");
   fireEvent.change(screen.getByRole("textbox", { name: "Custom title" }), { target: { value: "Example Sponsor" } });
   fireEvent.change(screen.getByRole("textbox", { name: /Destination URL/ }), { target: { value: "https://example.com/" } });
-  const reserve = screen.getByRole("button", { name: "Reserve and review · $149" });
+  const reserve = screen.getByRole("button", { name: "Proceed to Payment" });
   await waitFor(() => expect(reserve.hasAttribute("disabled")).toBe(false));
   fireEvent.click(reserve);
   await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("rocket-advertising", expect.objectContaining({
